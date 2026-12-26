@@ -91,7 +91,9 @@ input[type=range] { accent-color: var(--lima); width: 120px; }
 .bombo li { padding: 6px 0; line-height: 1.25; }
 .bombo .mini { width: 40px; }
 .cuadro { display: flex; gap: 20px; overflow-x: auto; padding-bottom: 12px; }
-.ronda { flex: 0 0 230px; }
+.ronda { flex: 1 0 170px; max-width: 260px; }
+.enjuego:has(.mesa) .ronda { flex: 0 0 210px; }
+.enjuego:has(.mesa) .cuadro::after { content: ''; flex: 0 0 100%; }
 .ronda h3 { margin-bottom: 10px; }
 .ronda ul { display: grid; gap: 8px; }
 .cruce { background: var(--hondo); border-radius: 6px; padding: 10px 12px; font-size: 15px; line-height: 1.3; display: grid; gap: 6px; }
@@ -105,12 +107,27 @@ input[type=range] { accent-color: var(--lima); width: 120px; }
 
 /* Duelo */
 .enjuego { gap: 20px; padding-top: 16px; }
+body:has(.mesa, .cuadro) { --margen: max(16px, calc((100vw - 1240px) / 2)); }
+.mesa { position: fixed; z-index: 3; left: 50%; top: calc(50% + 30px); translate: -50% -50%; width: 600px; max-height: calc(100svh - 84px); overflow: auto; overscroll-behavior: contain; display: grid; gap: 14px; padding: 18px 20px 10px; background: var(--fondo); border: 1px solid var(--linea); border-radius: 14px; box-shadow: 0 16px 60px #000c; }
+.fondo td, .fondo h2 { color: var(--suave); }
+.fondo tr.ahora td { color: var(--claro); }
+.fondo tr.top td:first-child { color: var(--lima); }
+.volver, .apartado .mesa { display: none; }
+.apartado .volver { display: inline-flex; position: fixed; z-index: 3; bottom: 20px; left: 50%; translate: -50% 0; box-shadow: 0 6px 24px #000a; }
+@media (min-width: 1000px) {
+  /* Los títulos se quedan a la izquierda del panel y los puntos a la derecha */
+  .enjuego:not(.apartado) .fondo td:nth-child(2) { padding-right: 650px; }
+}
+@media (max-width: 999px) {
+  .mesa { top: auto; bottom: 8px; translate: -50% 0; width: min(600px, calc(100vw - 16px)); max-height: 72svh; padding: 12px 12px 4px; gap: 10px; }
+  .enjuego:has(.mesa) { padding-bottom: 420px; }
+}
 .cinta { display: grid; gap: 8px; }
 .cinta div:first-child { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .cinta h1 { font: 400 20px/1.2 var(--titulo); }
-.lados { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 3vw, 32px); }
-.lado { position: relative; background: var(--hondo); border-radius: 10px; padding: clamp(14px, 2.4vw, 28px); display: grid; grid-template-rows: auto 1fr auto auto; gap: 14px; transition: transform .45s cubic-bezier(.2, .9, .3, 1.2), opacity .35s, background .3s, filter .35s; }
-.estuche { position: relative; width: min(68%, 270px, 36svh); aspect-ratio: 1; margin-inline: auto; translate: -12% 0; }
+.lados { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lado { position: relative; background: var(--hondo); border-radius: 10px; padding: 14px; display: grid; grid-template-rows: auto 1fr auto auto; gap: 10px; transition: transform .45s cubic-bezier(.2, .9, .3, 1.2), opacity .35s, background .3s, filter .35s; }
+.estuche { position: relative; width: min(58%, 132px, 20svh); aspect-ratio: 1; margin-inline: auto; translate: -12% 0; }
 .estuche .funda { position: absolute; inset: 0; box-shadow: 0 4px 18px #0007; }
 .disco { position: absolute; inset: 3%; border-radius: 50%; transform: translateX(22%); transition: transform .5s; background: repeating-radial-gradient(circle, #0000 0 2px, #ffffff12 2px 3px), #0e0306; }
 .disco::before, .disco::after { content: ''; position: absolute; border-radius: 50%; }
@@ -119,21 +136,24 @@ input[type=range] { accent-color: var(--lima); width: 120px; }
 .sonando .disco { transform: translateX(38%); }
 .sonando .disco::before { animation: giro 1.8s linear infinite; }
 @keyframes giro { to { transform: rotate(1turn); } }
-.datos h2 { font-size: clamp(22px, 3vw, 32px); }
-.datos p { color: var(--suave); font-size: 15px; margin-top: 4px; }
+.datos h2 { font-size: clamp(17px, 2.4vw, 21px); }
+.datos p { color: var(--suave); font-size: 14px; margin-top: 2px; }
 .oir { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-.play { position: relative; overflow: hidden; min-width: 128px; }
+.play { position: relative; overflow: hidden; min-width: 112px; }
 .play::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--p, 0) * 100%); background: var(--lima); }
-.marco { width: 100%; }
+.marco { display: grid; gap: 8px; }
+.hueco { min-height: 80px; }
+.marco label { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.marco select { min-height: 44px; padding-block: 6px; font-size: 16px; }
 .marco iframe { display: block; width: 100%; border: 0; border-radius: 12px; }
 .fallo { color: var(--rosa); font-size: 15px; width: 100%; }
-.votar { width: 100%; min-height: 56px; font-size: 19px; }
-.lado.gana { background: var(--granate); transform: scale(1.03); z-index: 1; }
+.votar { width: 100%; min-height: 48px; }
+.lado.gana { background: var(--granate); transform: scale(1.02); z-index: 1; }
 .lado.gana .disco { transform: translateX(46%) rotate(200deg); }
-.lado.gana::after { content: var(--premio); position: absolute; top: 12px; right: 18px; font: 400 40px/1 var(--titulo); color: var(--lima); animation: sube .8s both; }
+.lado.gana::after { content: var(--premio); position: absolute; top: 10px; right: 14px; font: 400 32px/1 var(--titulo); color: var(--lima); animation: sube .8s both; }
 .lado.cae { transform: scale(.95) rotate(-.6deg); opacity: .45; filter: saturate(.3); }
 @keyframes sube { from { opacity: 0; transform: translateY(40px) scale(.4); } 50% { opacity: 1; transform: translateY(-6px) scale(1.15); } }
-.decide { background: var(--rosa); color: var(--hondo); border-radius: 8px; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; animation: aparece .3s; }
+.decide { font-size: 16px; line-height: 1.35; background: var(--rosa); color: var(--hondo); border-radius: 8px; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; animation: aparece .3s; }
 .decide .boton { background: var(--hondo); border-color: var(--hondo); color: var(--claro); }
 .decide .boton.suave { background: none; color: inherit; }
 .decide :focus-visible { outline-color: var(--hondo); }
@@ -152,8 +172,18 @@ td:last-child { font-weight: 700; }
 tr.ahora td { background: var(--granate); }
 tr.top td:first-child { color: var(--lima); font-weight: 700; }
 
+/* Descartes antes de empezar */
+.criba { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
+.criba li { display: grid; grid-template-columns: minmax(0, 1fr) auto 92px; gap: 4px 12px; align-items: center; background: var(--hondo); border-radius: 8px; padding: 8px 10px 8px 16px; line-height: 1.25; }
+.criba .descartada { background: none; box-shadow: inset 0 0 0 1px var(--linea); }
+.criba .descartada span { color: var(--suave); text-decoration: line-through; }
+.criba .fallo { grid-column: 1 / -1; }
+.pie { position: sticky; bottom: 0; background: var(--fondo); padding: 12px 0; }
+
 /* Podio */
-.podio { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: clamp(8px, 2vw, 20px); align-items: end; max-width: 760px; }
+.cima { justify-items: center; text-align: center; }
+.cima .fila { justify-content: center; }
+.podio { width: 100%; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: clamp(8px, 2vw, 20px); align-items: end; max-width: 760px; }
 .podio li { display: grid; gap: 10px; text-align: center; animation: aparece .5s backwards; animation-delay: calc((3 - var(--n)) * 180ms); }
 .podio li:nth-child(1) { order: 2; } .podio li:nth-child(2) { order: 1; } .podio li:nth-child(3) { order: 3; }
 .podio .funda { width: 78%; margin-inline: auto; }
@@ -192,13 +222,19 @@ dialog form { display: grid; gap: 18px; }
 @media (max-width: 640px) {
   main { padding-top: 20px; gap: 24px; }
   .enjuego { padding-top: 8px; gap: 12px; }
-  .lados { grid-template-columns: minmax(0, 1fr); }
-  .lado { grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 10px 26px; padding: 14px; }
-  .estuche { width: 92px; margin: 0; translate: none; }
-  .lado.gana .disco { transform: translateX(24%) rotate(200deg); }
-  .datos { align-self: center; }
-  .oir, .lado .votar { grid-column: 1 / -1; }
-  .votar { min-height: 50px; }
+  .lados { gap: 8px; }
+  .lado { padding: 10px; gap: 8px; }
+  .estuche { width: 68px; }
+  .cinta div:first-child { flex-wrap: nowrap; font-size: 14px; white-space: nowrap; }
+  .cinta h1 { font-size: 17px; text-wrap: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cinta span { flex: none; }
+  .oir { gap: 0 8px; }
+  .oir .play { width: 100%; }
+  .criba .play { min-width: 96px; }
+  .mandos label { font-size: 0; gap: 0; }
+  .mandos input { width: 84px; }
+  .decide { padding: 12px; }
+  .decide .boton { padding-inline: 14px; }
   .album.marcable { grid-template-columns: auto auto minmax(0, 1fr); }
   .album.marcable select { grid-column: 1 / -1; }
   .album { grid-template-columns: auto minmax(0, 1fr); }
@@ -261,6 +297,15 @@ function* duelo(c, cruce) {
   return cruce;
 }
 
+/** Verdadero si ni ganando todo lo que les queda alcanzarían ya el Top 3: ese duelo no decide nada. */
+function sobra(c, a, b, quedan) {
+  if (!c.podar) return false;
+  const corte = c.ids.map((x) => c.datos.get(x).pts).sort((x, y) => y - x)[2] ?? 0;
+  if (Math.max(c.datos.get(a).pts, c.datos.get(b).pts) + quedan >= corte) return false;
+  c.previstos -= 1; c.saltados += 1;
+  return true;
+}
+
 /** Empareja a todos sin repetir rival. Devuelve null si no se puede. */
 function emparejar(orden, vetado) {
   let pasos = 4000;
@@ -297,7 +342,7 @@ function* ligaRapida(c) {
       if (pares) break;
     }
     if (libre) { c.datos.get(libre).libres += 1; c.datos.get(libre).pts += 1; }
-    for (const [a, b] of pares) yield* duelo(c, { a, b });
+    for (const [a, b] of pares) if (!sobra(c, a, b, c.rondas - r + 1)) yield* duelo(c, { a, b });
   }
   return yield* podioLiga(c);
 }
@@ -309,7 +354,10 @@ function* ligaCompleta(c) {
   c.previstos = c.ids.length * (c.ids.length - 1) / 2;
   for (let r = 1; r < n; r++) {
     c.fase = `Jornada ${r} de ${n - 1}`;
-    for (let i = 0; i < n / 2; i++) if (l[i] && l[n - 1 - i]) yield* duelo(c, { a: l[i], b: l[n - 1 - i] });
+    for (let i = 0; i < n / 2; i++) {
+      const [a, b] = [l[i], l[n - 1 - i]];
+      if (a && b && !sobra(c, a, b, n - r)) yield* duelo(c, { a, b });
+    }
     l.splice(1, 0, l.pop());
   }
   return yield* podioLiga(c);
@@ -480,13 +528,17 @@ const MODOS = {
   rey: { nombre: 'Rey de la pista', hacer: rey },
 };
 
-/** partida = { modo, rondas, cupo, semilla, jugadoras: [{ id, album, bombo }], actos: [{ g, rep }] } */
+/** partida = { modo, rondas, cupo, semilla, jugadoras: [{ id, album, bombo }], actos: [{ g, rep }], fuera: [id], podar }
+    `fuera` son las descartadas antes de empezar. Sin `podar` (partidas antiguas) se juegan todos los duelos. */
 function jugar(partida) {
+  const fuera = partida.fuera || [];
+  const juegan = partida.jugadoras.filter((j) => !fuera.includes(j.id));
   const c = {
     rnd: azar(partida.semilla), rondas: partida.rondas || 5, cupo: partida.cupo || 0,
-    ids: partida.jugadoras.map((j) => j.id), info: new Map(partida.jugadoras.map((j) => [j.id, j])),
-    datos: new Map(partida.jugadoras.map((j) => [j.id, { id: j.id, g: 0, p: 0, pts: 0, libres: 0, ganadas: [] }])),
-    varios: new Set(partida.jugadoras.map((j) => j.album)).size > 1,
+    podar: !!partida.podar, saltados: 0,
+    ids: juegan.map((j) => j.id), info: new Map(juegan.map((j) => [j.id, j])),
+    datos: new Map(juegan.map((j) => [j.id, { id: j.id, g: 0, p: 0, pts: 0, libres: 0, ganadas: [] }])),
+    varios: new Set(juegan.map((j) => j.album)).size > 1,
     cara: new Map(), cuadro: [], fase: '', jugados: 0, previstos: 0, enRepesca: 0, ultimo: null, repescada: null,
   };
   const it = MODOS[partida.modo].hacer(c);
@@ -499,8 +551,9 @@ function jugar(partida) {
   const puesto = (x) => { const i = podio ? podio.indexOf(x) : -1; return i < 0 ? 9 : i; };
   return {
     duelo: paso.done ? null : paso.value, podio, repescada: c.repescada, ultimo: c.ultimo, cuadro: c.cuadro,
-    jugados: c.jugados, previstos: c.previstos, enRepesca: c.enRepesca,
-    tabla: [...c.datos.values()].sort((a, b) => puesto(a.id) - puesto(b.id) || b.pts - a.pts || a.p - b.p),
+    jugados: c.jugados, previstos: c.previstos, enRepesca: c.enRepesca, saltados: c.saltados,
+    tabla: [...c.datos.values()].sort((a, b) => puesto(a.id) - puesto(b.id) || b.pts - a.pts || a.p - b.p)
+      .concat(fuera.map((id) => ({ id, g: 0, p: 0, pts: 0, libres: 0, ganadas: [], fuera: true }))),
   };
 }
 
@@ -528,9 +581,9 @@ const enlaceSeguro = (u) => {
 function leerEnlace(url) {
   if (!url) return null;
   let m = url.match(/spotify(?:\.com\/(?:intl-\w+\/)?(?:embed\/)?|:)(track|album|playlist|episode)[/:](\w+)/);
-  if (m) return { tipo: 'Spotify', src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, alto: m[1] === 'track' ? 152 : 352, fuera: `https://open.spotify.com/${m[1]}/${m[2]}` };
+  if (m) return { tipo: 'Spotify', src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, alto: m[1] === 'track' ? 80 : 352, fuera: `https://open.spotify.com/${m[1]}/${m[2]}`, uri: m[1] === 'track' ? `spotify:track:${m[2]}` : '' };
   m = url.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
-  if (m) return { tipo: 'YouTube', src: `https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1`, alto: 200, fuera: `https://www.youtube.com/watch?v=${m[1]}` };
+  if (m) return { tipo: 'YouTube', src: `https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1`, alto: 170, fuera: `https://www.youtube.com/watch?v=${m[1]}` };
   if (/^https?:/i.test(url) && /music\.apple\.com|soundcloud\.com|tidal\.com|deezer\.com/i.test(url)) return { fuera: url };
   return { audio: url, fuera: url };
 }
@@ -551,7 +604,7 @@ function confirmar(titulo, detalle, si) {
 
 /* ===== DATOS GUARDADOS ===== */
 const CLAVE = 'songs-top';
-const vacio = () => ({ version: 1, albumes: [], torneos: [], actual: null, volumen: 0.8 });
+const vacio = () => ({ version: 1, albumes: [], torneos: [], actual: null, volumen: 0.8, punto: 0.25 });
 
 const limpiarCancion = (c, id) => ({
   id, titulo: texto(c.titulo ?? c.title) || 'Sin título', clip: enlaceSeguro(c.clip),
@@ -575,11 +628,12 @@ function limpiarAlbum(a, nuevas) {
 const limpiarPartida = (p, validas) => {
   if (!p) return null;
   const limpia = {
-    modo: p.modo, rondas: Number(p.rondas) || 5, cupo: Number(p.cupo) || 0, semilla: Number(p.semilla) || 1, vista: !!p.vista,
+    modo: p.modo, rondas: Number(p.rondas) || 5, cupo: Number(p.cupo) || 0, semilla: Number(p.semilla) || 1, vista: !!p.vista, podar: !!p.podar,
     jugadoras: p.jugadoras.map((j) => ({ id: texto(j.id), album: texto(j.album), bombo: Number(j.bombo) || 1 })),
     actos: p.actos.map((x) => ({ g: texto(x.g), ...(typeof x.rep === 'boolean' ? { rep: x.rep } : {}) })),
   };
-  if (limpia.jugadoras.length < 2 || !limpia.jugadoras.every((j) => validas.has(j.id))) throw new Error('Partida no válida');
+  limpia.fuera = (Array.isArray(p.fuera) ? p.fuera : []).filter((x) => limpia.jugadoras.some((j) => j.id === x));
+  if (limpia.jugadoras.length - limpia.fuera.length < 2 || !limpia.jugadoras.every((j) => validas.has(j.id))) throw new Error('Partida no válida');
   jugar(limpia); // falla si los votos no cuadran
   return limpia;
 };
@@ -608,6 +662,7 @@ function limpiarEstado(x) {
   e.torneos = (Array.isArray(x.torneos) ? x.torneos : []).map(limpiarTorneo).filter(Boolean);
   e.actual = e.torneos.some((t) => t.id === x.actual) ? x.actual : null;
   if (x.volumen >= 0 && x.volumen <= 1) e.volumen = x.volumen;
+  if (x.punto >= 0 && x.punto < 1) e.punto = x.punto;
   return e;
 }
 
@@ -659,7 +714,7 @@ function cancion(id, t = torneo()) {
   for (const { album } of t.entradas) { const c = album.canciones.find((x) => x.id === id); if (c) return { ...c, album }; }
   return null;
 }
-const nuevaPartida = (modo, t, jugadoras, cupo) => ({ modo, rondas: t.rondas, cupo, semilla: Math.floor(Math.random() * 1e9), jugadoras, actos: [] });
+const nuevaPartida = (modo, t, jugadoras, cupo) => ({ modo, rondas: t.rondas, cupo, semilla: Math.floor(Math.random() * 1e9), jugadoras, actos: [], fuera: [], podar: true, vista: false });
 function crearEntrada(album, modo, t) {
   const copia = structuredClone(album);
   if (modo === 'previo') return { album: copia, partida: null, previo: [...album.podio] };
@@ -703,7 +758,7 @@ const fuentes = (c) => {
   };
 };
 function rotular() {
-  document.querySelectorAll('.lado').forEach((l) => {
+  document.querySelectorAll('.lado, .criba li').forEach((l) => {
     const activa = suena === l.dataset.id;
     l.classList.toggle('sonando', (activa && !audio.paused) || marco === l.dataset.id);
     const b = $('.play', l);
@@ -712,9 +767,10 @@ function rotular() {
     b.style.setProperty('--p', activa && audio.duration ? audio.currentTime / audio.duration : 0);
   });
 }
+let mando = null; // reproductor de Spotify abierto
 function cerrarMarco() {
   if (!marco) return;
-  marco = null;
+  marco = null; mando?.destroy(); mando = null;
   document.querySelectorAll('.marco').forEach((m) => { m.replaceChildren(); m.hidden = true; });
   document.querySelectorAll('[data-hacer=completa]').forEach((b) => { b.setAttribute('aria-expanded', 'false'); });
 }
@@ -723,7 +779,7 @@ function apuntarEscucha(id) { const t = torneo(); if (t) { t.oidas[id] = (t.oida
 function noSuena(id) {
   if (suena !== id) return;
   suena = null; rotular();
-  const f = $(`.lado[data-id="${CSS.escape(id)}"] .fallo`);
+  const f = $(`:is(.lado, .criba li)[data-id="${CSS.escape(id)}"] .fallo`);
   if (f) f.hidden = false;
 }
 function escuchar(id) {
@@ -738,15 +794,49 @@ function escuchar(id) {
 }
 ['play', 'pause', 'timeupdate', 'ended'].forEach((n) => audio.addEventListener(n, rotular));
 audio.addEventListener('error', () => { if (suena && audio.getAttribute('src')) noSuena(suena); });
-/** Abre Spotify o YouTube dentro del duelo. Solo hay uno abierto: nunca suenan dos canciones a la vez. */
+let apiSpotify = null;
+const cargarSpotify = () => {
+  apiSpotify ||= new Promise((ok, mal) => {
+    window.onSpotifyIframeApiReady = ok;
+    const g = document.createElement('script');
+    const falla = () => { apiSpotify = null; g.remove(); mal(new Error('Spotify no responde')); };
+    g.src = 'https://open.spotify.com/embed/iframe-api/v1'; g.onerror = falla; setTimeout(falla, 8000);
+    document.head.append(g);
+  });
+  return apiSpotify;
+};
+const incrustar = (que) => `<iframe src="${esc(que.src)}" height="${que.alto}" title="Reproductor de ${que.tipo}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+/** Canción entera de Spotify, empezando en el mismo punto en las dos. Sin sesión, Spotify solo da una muestra ya cortada. */
+async function abrirSpotify(id, que, m) {
+  m.innerHTML = `<div class="hueco"><div></div></div><div class="fila"><label>Empezar las dos <select id="punto">${opciones([[0, 'por el principio'], [0.25, 'en el primer cuarto'], [0.4, 'cerca de la mitad'], [0.6, 'pasada la mitad']], E.punto)}</select></label>
+    <p class="nota muestra" hidden>Spotify no detecta tu sesión y solo da una muestra, así que no se puede elegir el punto.</p></div>`;
+  const hueco = $('.hueco', m);
+  let api;
+  try { api = await cargarSpotify(); } catch { if (marco === id && hueco.isConnected) hueco.innerHTML = incrustar(que); return; }
+  if (marco !== id || !hueco.isConnected) return;
+  api.createController(hueco.firstElementChild, { uri: que.uri, width: '100%', height: 80 }, (c) => {
+    if (marco !== id || !hueco.isConnected) { c.destroy(); return; }
+    mando = c;
+    let colocada = false;
+    c.addListener('ready', () => c.play());
+    c.addListener('playback_update', ({ data }) => {
+      if (colocada || data.isPaused || !data.duration) return;
+      colocada = true;
+      c.dura = data.duration / 1000;
+      if (c.dura < 60) { $('.muestra', m).hidden = false; $('label', m).hidden = true; }
+      else if (E.punto) c.seek(Math.round(c.dura * E.punto));
+    });
+  });
+}
+/** Abre Spotify o YouTube bajo las dos canciones. Solo hay uno abierto: nunca suenan dos a la vez. */
 function completa(id, boton) {
   const abierto = marco === id;
   audio.pause(); cerrarMarco();
   if (!abierto) {
-    const { completo } = fuentes(cancion(id));
-    const m = $('.marco', boton.closest('.lado'));
-    m.innerHTML = `<iframe src="${esc(completo.src)}" height="${completo.alto}" title="Reproductor de ${completo.tipo}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
-    m.hidden = false; marco = id; boton.setAttribute('aria-expanded', 'true'); apuntarEscucha(id);
+    const { completo: que } = fuentes(cancion(id));
+    const m = $('.marco');
+    marco = id; m.hidden = false; boton.setAttribute('aria-expanded', 'true'); apuntarEscucha(id);
+    if (que.uri) abrirSpotify(id, que, m); else m.innerHTML = incrustar(que);
   }
   rotular();
 }
@@ -884,7 +974,7 @@ function verInicio() {
       return `<li class="album">${funda(e.album, 'mini')}<div><h3>${esc(e.album.titulo)}</h3>
         <p>${c ? `Top 1: <span class="mio">${esc(c.titulo)}</span>${e.previo ? ' (podio anterior)' : ''}` : `${MODOS[e.partida.modo].nombre}. ${s.jugados ? `${s.jugados} de ${s.previstos} duelos` : plural(s.previstos, 'duelo', 'duelos')}`}</p>
         ${c || !s.jugados ? '' : barra(s.jugados / s.previstos, 'Progreso del álbum')}</div>
-        <div class="fila"><a class="boton chico ${c ? 'suave' : ''}" href="#jugar/${i}" aria-label="${c ? 'Ver podio' : s.jugados ? 'Seguir' : 'Jugar'}: ${esc(e.album.titulo)}">${c ? 'Ver podio' : s.jugados ? 'Seguir' : 'Jugar'}</a></div></li>`;
+        <div class="fila">${c || s.jugados ? '' : `<a class="enlace" style="display:inline-flex;align-items:center" href="#descartar/${i}" aria-label="Descartar canciones de ${esc(e.album.titulo)}">Descartar canciones</a>`}<a class="boton chico ${c ? 'suave' : ''}" href="#jugar/${i}" aria-label="${c ? 'Ver podio' : s.jugados ? 'Seguir' : 'Jugar'}: ${esc(e.album.titulo)}">${c ? 'Ver podio' : s.jugados ? 'Seguir' : 'Jugar'}</a></div></li>`;
     }).join('')}</ul></section>
     ${t.entradas.length > 1 ? `<section class="zona pila"><h2>Battle Royale</h2>
       ${royale ? `<p>${royale.podio ? 'Terminado.' : `${royale.jugados} de ${royale.previstos} duelos.`}</p><div class="fila"><a class="boton" href="#jugar/royale">${royale.podio ? 'Ver podio' : 'Seguir'}</a></div>`
@@ -1012,20 +1102,20 @@ function lado(id, tecla, voto) {
   const c = cancion(id); const f = fuentes(c);
   return `<article class="lado" data-id="${esc(id)}">
     <div class="estuche"><div class="disco"></div>${funda(c.album)}</div>
-    <div class="datos"><h2>${esc(c.titulo)}</h2><p>${esc(c.album.titulo)}</p></div>
+    <div class="datos"><h2>${esc(c.titulo)}</h2>${cual() === 'royale' ? `<p>${esc(c.album.titulo)}</p>` : ''}</div>
     <div class="oir">${f.clip ? `<button class="boton suave chico play" data-hacer="oir" data-id="${esc(id)}" aria-keyshortcuts="${tecla}">Escuchar</button>` : ''}
-      ${f.completo ? `<button class="enlace" data-hacer="completa" data-id="${esc(id)}" aria-expanded="false">Escuchar en ${f.completo.tipo}</button>` : `<a class="enlace" style="display:inline-flex;align-items:center" href="${esc(f.fuera)}" target="_blank" rel="noopener">${f.clip ? 'Abrir fuera' : 'Buscarla en Spotify'}</a>`}
-      <p class="fallo" hidden>Este audio no se puede reproducir aquí. <a href="${esc(f.fuera)}" target="_blank" rel="noopener">Ábrelo fuera</a>.</p>
-      <div class="marco" hidden></div></div>
+      ${f.completo ? `<button class="enlace" data-hacer="completa" data-id="${esc(id)}" aria-expanded="false" aria-label="Escuchar en ${f.completo.tipo}">En ${f.completo.tipo}</button>` : `<a class="enlace" style="display:inline-flex;align-items:center" href="${esc(f.fuera)}" target="_blank" rel="noopener">${f.clip ? 'Abrir fuera' : 'Buscarla en Spotify'}</a>`}
+      <p class="fallo" hidden>Este audio no se puede reproducir aquí. <a href="${esc(f.fuera)}" target="_blank" rel="noopener">Ábrelo fuera</a>.</p></div>
     ${voto ? `<button class="boton votar" data-hacer="votar" data-id="${esc(id)}" aria-label="Gana ${esc(c.titulo)}">Gana esta</button>` : ''}
   </article>`;
 }
 function tabla(s) {
   const libres = s.tabla.some((x) => x.libres);
   const ahora = s.duelo ? [s.duelo.a, s.duelo.b] : [];
-  return `<section class="pila"><h2>Clasificación</h2><table><thead><tr><th scope="col"><span aria-label="Puesto">#</span></th><th scope="col">Canción</th><th scope="col"><abbr title="Victorias">V</abbr></th><th scope="col"><abbr title="Derrotas">D</abbr></th><th scope="col">Pts</th></tr></thead>
-    <tbody>${s.tabla.map((x, i) => `<tr class="${ahora.includes(x.id) ? 'ahora' : ''} ${i < 3 && s.jugados ? 'top' : ''}"><td>${i + 1}</td><td>${esc(cancion(x.id).titulo)}</td><td>${x.g}</td><td>${x.p}</td><td>${x.pts}</td></tr>`).join('')}</tbody></table>
-    ${libres ? '<p class="nota">Con canciones impares descansa una por ronda, y descansar suma 1 punto. Los desempates deciden el orden sin sumar puntos.</p>' : ''}</section>`;
+  return `<section class="pila"><h2>Clasificación</h2><table><thead><tr><th scope="col"><span aria-label="Puesto">#</span></th><th scope="col">Canción</th><th scope="col"><abbr title="Victorias">V</abbr></th><th scope="col"><abbr title="Derrotas">D</abbr></th>${libres ? '<th scope="col"><abbr title="Descansos: 1 punto cada uno">Desc</abbr></th>' : ''}<th scope="col">Pts</th></tr></thead>
+    <tbody>${s.tabla.map((x, i) => `<tr ${x.fuera ? 'style="opacity:.6"' : ''} data-fila="${esc(x.id)}" class="${ahora.includes(x.id) ? 'ahora' : ''} ${i < 3 && s.jugados ? 'top' : ''}"><td>${x.fuera ? '–' : i + 1}</td><td>${esc(cancion(x.id).titulo)}${x.fuera ? ' (descartada)' : ''}</td>${x.fuera ? `<td>–</td><td>–</td>${libres ? '<td>–</td>' : ''}<td>–</td>` : `<td>${x.g}</td><td>${x.p}</td>${libres ? `<td>${x.libres || '–'}</td>` : ''}<td>${x.pts}</td>`}</tr>`).join('')}</tbody></table>
+    ${libres ? '<p class="nota">Desc son los descansos: con canciones impares, en cada ronda una se queda sin rival y suma 1 punto. Puntos = victorias + descansos. Los desempates deciden el orden sin sumar puntos.</p>' : ''}
+    ${s.saltados ? `<p class="nota">${plural(s.saltados, 'duelo saltado', 'duelos saltados')}: esas canciones ya no podían llegar al Top 3.</p>` : ''}</section>`;
 }
 const cruceHTML = (x, d, i = -1) => {
   // En el sorteo (i >= 0) cada canción lleva su carátula, para ver de qué disco es
@@ -1035,6 +1125,14 @@ const cruceHTML = (x, d, i = -1) => {
 };
 const cuadro = (s) => `<section class="pila"><h2>Cuadro</h2><div class="cuadro" tabindex="0" role="group" aria-label="Cuadro del torneo">${s.cuadro.map((r) => `<div class="ronda"><h3>${esc(r.nombre)}</h3><ul>${r.cruces.map((x) => cruceHTML(x, s.duelo)).join('')}</ul></div>`).join('')}</div></section>`;
 const marcador = (p, s) => (p.modo === 'bracket' ? cuadro(s) : tabla(s));
+
+/* La liga o el cuadro se ven de fondo y el duelo va delante, en un panel que se puede apartar */
+let apartado = false;
+const queHay = (p) => (p.modo === 'bracket' ? 'el cuadro' : 'la liga');
+const botonVer = (p) => `<button class="enlace" data-hacer="apartar">Ver ${queHay(p)}</button>`;
+const enMesa = (p, s, html) => `<div class="fondo">${marcador(p, s)}</div>
+  <section class="mesa" aria-label="Duelo actual">${html}</section>
+  <button class="boton volver" data-hacer="apartar">Volver al duelo</button>`;
 
 function verJuego(cual) {
   const t = torneo();
@@ -1050,30 +1148,49 @@ function verJuego(cual) {
   }
   if (p && porDecidir(p, s)) {
     const { g, p: cae } = s.ultimo;
-    return `<div class="cinta"><div><h1>${esc(nombre)}</h1><span>${esc(s.ultimo.fase)}</span></div>${barra(s.jugados / s.previstos, 'Progreso')}</div>
+    return enMesa(p, s, `<div class="cinta"><div><h1>${esc(nombre)}</h1><span>${esc(s.ultimo.fase)}</span></div>${barra(s.jugados / s.previstos, 'Progreso')}</div>
       <div class="decide"><p><b>${esc(cancion(cae).titulo)}</b> queda fuera. ¿Le das una segunda oportunidad? Llevas ${s.enRepesca} de ${p.cupo} en la repesca.</p>
         <div class="fila"><button class="boton" data-hacer="repesca" data-si="1">Enviar a repesca</button><button class="boton suave" data-hacer="repesca">Dejarla fuera</button></div></div>
       <div class="lados decidido">${[s.ultimo.a, s.ultimo.b].map((id) => lado(id, '', false).replace('class="lado"', `class="lado ${id === g ? 'gana' : 'cae'}" style="--premio:''"`)).join('')}</div>
-      <div class="mandos"><button class="enlace" data-hacer="deshacer">Deshacer voto</button><span class="teclas"><kbd>R</kbd> repesca, <kbd>Intro</kbd> dejarla fuera, <kbd>Z</kbd> deshacer</span></div>`;
+      <div class="marco" hidden></div>
+      <div class="mandos"><button class="enlace" data-hacer="deshacer">Deshacer</button><span class="teclas"><kbd>R</kbd> repesca, <kbd>Intro</kbd> dejarla fuera</span>${botonVer(p)}</div>`);
   }
   if (s.podio) {
     const sigue = royale ? -1 : t.entradas.findIndex((e) => !estadoDe(e).podio);
     const salida = royale || t.entradas.length === 1 ? '<a class="boton" href="#final">Ver el resumen final</a>'
       : sigue >= 0 ? `<a class="boton" href="#jugar/${sigue}">Siguiente: ${esc(t.entradas[sigue].album.titulo)}</a>` : `<a class="boton" href="#jugar/royale">Ir al Battle Royale</a>`;
     const vuelve = s.repescada && cancion(s.repescada).titulo;
-    return `<section class="pila"><h1>${royale ? 'Podio del Battle Royale' : `Podio de ${esc(nombre)}`}</h1>${listaPodio(s.podio, t)}
+    return `<section class="pila cima"><h1>${royale ? 'Podio del Battle Royale' : `Podio de ${esc(nombre)}`}</h1>${listaPodio(s.podio, t)}
       ${vuelve ? `<p>Ganadora de la repesca: <b>${esc(vuelve)}</b>.</p>` : ''}
       <div class="fila">${salida}<a class="boton suave" href="#">Volver al torneo</a>${p && (royale || !t.royale) ? '<button class="enlace" data-hacer="deshacer">Deshacer último voto</button>' : ''}</div></section>
       ${p ? marcador(p, s) : ''}`;
   }
   const d = s.duelo;
-  return `<div class="cinta"><div><h1>${esc(nombre)}</h1><span>${esc(d.fase)}. Duelo ${s.jugados + 1} de ${s.previstos}</span></div>${barra(s.jugados / s.previstos, 'Progreso')}
+  return enMesa(p, s, `<div class="cinta"><div><h1>${esc(nombre)}</h1><span>${esc(d.fase)}. Duelo ${s.jugados + 1} de ${s.previstos}</span></div>${barra(s.jugados / s.previstos, 'Progreso')}
       ${d.extra ? '<p class="nota">Empate a puntos sin duelo directo: este decide quién va por delante.</p>' : d.fase === 'Plaza de semifinales' ? '<p class="nota">La ganadora de la repesca se juega la plaza contra la clasificada con peor balance.</p>' : ''}</div>
     <div class="lados">${lado(d.a, '1', true)}${lado(d.b, '2', true)}</div>
-    <div class="mandos"><button class="enlace" data-hacer="deshacer" ${p.actos.length ? '' : 'disabled'}>Deshacer voto</button>
-      <span class="teclas"><kbd>1</kbd> <kbd>2</kbd> escuchar, <kbd>←</kbd> <kbd>→</kbd> votar, <kbd>Z</kbd> deshacer</span>
-      ${regulable ? `<label>Volumen<input type="range" id="volumen" min="0" max="100" value="${Math.round(E.volumen * 100)}"></label>` : ''}</div>
-    ${marcador(p, s)}`;
+    <div class="marco" hidden></div>
+    <div class="mandos">${p.actos.length || royale ? `<button class="enlace" data-hacer="deshacer" ${p.actos.length ? '' : 'disabled'}>Deshacer</button>` : `<a class="enlace" style="display:inline-flex;align-items:center" href="#descartar/${cual}">Descartar canciones</a>`}
+      ${regulable ? `<label>Volumen<input type="range" id="volumen" min="0" max="100" value="${Math.round(E.volumen * 100)}"></label>` : ''}${botonVer(p)}
+      <span class="teclas"><kbd>1</kbd> <kbd>2</kbd> escuchar, <kbd>←</kbd> <kbd>→</kbd> votar, <kbd>Z</kbd> deshacer, <kbd>L</kbd> ocultar</span></div>`);
+}
+
+/** Opcional, antes del primer voto de un álbum: aparta las que seguro que no llegan al Top. */
+function verCriba(i) {
+  const e = torneo()?.entradas[i]; const p = e?.partida;
+  if (!p || p.actos.length) return null;
+  const { album } = e; const s = jugar(p);
+  const quedan = p.jugadoras.length - p.fuera.length;
+  return `<section class="pila"><h1>${esc(album.titulo)}</h1>
+      <p>Descarta las que tengas claro que no van a ganar y te ahorras sus duelos. Tienen que quedar al menos ${Math.min(3, p.jugadoras.length)}.</p></section>
+    <ul class="criba">${album.canciones.map((c) => {
+      const no = p.fuera.includes(c.id);
+      return `<li data-id="${esc(c.id)}" class="${no ? 'descartada' : ''}"><span>${esc(c.titulo)}</span>
+        ${fuentes({ ...c, album }).clip ? `<button class="boton suave chico play" data-hacer="oir" data-id="${esc(c.id)}">Escuchar</button>` : ''}
+        <button class="enlace" id="d${esc(c.id)}" data-hacer="descartar" data-id="${esc(c.id)}" aria-label="${no ? 'Recuperar' : 'Descartar'} ${esc(c.titulo)}" ${!no && quedan <= 3 ? 'disabled' : ''}>${no ? 'Recuperar' : 'Descartar'}</button>
+        <p class="fallo" hidden>Este audio no se puede reproducir aquí.</p></li>`;
+    }).join('')}</ul>
+    <div class="fila pie"><button class="boton" data-hacer="cribado">Empezar con ${plural(quedan, 'canción', 'canciones')}</button><span class="nota" aria-live="polite">${plural(s.previstos, 'duelo', 'duelos')} como mucho</span></div>`;
 }
 
 function verBombos(t) {
@@ -1103,7 +1220,7 @@ function verFinal() {
   const vuelta = podio.find((id) => t.entradas.some((e) => estadoDe(e).repescada === id));
   const cifras = [
     ['Duelos votados', partidas.reduce((n, s) => n + s.jugados, 0)],
-    ['Canciones en juego', t.entradas.reduce((n, e) => n + (e.partida ? e.partida.jugadoras.length : e.previo.length), 0)],
+    ['Canciones en juego', t.entradas.reduce((n, e) => n + (e.partida ? e.partida.jugadoras.length - e.partida.fuera.length : e.previo.length), 0)],
     mio && ['Balance de la ganadora', `${mio.g} V, ${mio.p} D`],
     masId && masId !== podio[0] && mas.g > mio?.g && ['Más victorias', `${cancion(masId).titulo} (${mas.g})`],
     oida && ['La más escuchada', cancion(oida[0]).titulo],
@@ -1127,13 +1244,15 @@ const ruta = () => decodeURIComponent(location.hash.slice(1)).split('/');
 function ir(a) { if (location.hash.slice(1) === a) { pintar(true); } else location.hash = a; }
 function pintar(nueva) {
   const [r, x] = ruta();
-  const html = { '': verInicio, nuevo: verNuevo, biblioteca: verBiblioteca, album: () => verAlbum(x), jugar: () => verJuego(x), final: verFinal }[r]?.();
+  const html = { '': verInicio, nuevo: verNuevo, biblioteca: verBiblioteca, album: () => verAlbum(x), jugar: () => verJuego(x), descartar: () => verCriba(x), final: verFinal }[r]?.();
   if (!html) { location.replace('#'); if (!r) return; pintar(true); return; }
   const foco = document.activeElement?.id;
   const main = $('main');
-  main.className = `${r === 'jugar' ? 'enjuego' : ''}`;
+  main.className = r === 'jugar' ? `enjuego${apartado ? ' apartado' : ''}` : '';
   main.innerHTML = nueva ? `<div class="entra" style="display:contents">${html}</div>` : html;
-  if (nueva) for (const n of main.firstChild.children) n.classList.add('entra');
+  if (nueva) for (const n of main.firstChild.children) if (nueva !== 'duelo' || !n.matches('.fondo')) n.classList.add('entra');
+  const tablero = $('.cuadro'); // se abre por la ronda que se juega o, al acabar, por la final
+  if (tablero) { const ya = $('.ahora', tablero); tablero.scrollLeft = ya ? ya.closest('.ronda').offsetLeft - tablero.offsetLeft : tablero.scrollWidth; }
   document.querySelectorAll('header nav a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === `#${r === 'album' ? 'biblioteca' : ['biblioteca'].includes(r) ? r : ''}`));
   if (!nueva && foco) document.getElementById(foco)?.focus({ preventScroll: true });
   rotular();
@@ -1141,7 +1260,7 @@ function pintar(nueva) {
 let antes = '';
 addEventListener('hashchange', () => {
   const [r] = ruta();
-  parar(); ocupado = false; $('.confeti')?.remove();
+  parar(); ocupado = false; apartado = false; $('.confeti')?.remove();
   if (r !== 'album') borrador = null;
   if (!['nuevo', 'album'].includes(r)) seleccion = null;
   if (seleccion?.para && seleccion.para !== E.actual) seleccion = null;
@@ -1154,7 +1273,18 @@ addEventListener('hashchange', () => {
 /* ===== ACCIONES ===== */
 let ocupado = false; // mientras se anima un voto
 const cual = () => ruta()[1];
-function siguiente() { parar(); pintar(true); $('main').focus({ preventScroll: true }); if (scrollY > $('main').offsetTop + 60) scrollTo(0, 0); }
+function siguiente() {
+  const filas = () => new Map([...document.querySelectorAll('[data-fila]')].map((f) => [f.dataset.fila, f]));
+  const antes = new Map([...filas()].map(([id, f]) => [id, f.getBoundingClientRect().top + scrollY]));
+  parar(); pintar('duelo'); $('main').focus({ preventScroll: true });
+  if (!$('.mesa')) { scrollTo(0, 0); return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Las canciones que cambian de puesto se deslizan hasta el nuevo
+  for (const [id, f] of filas()) {
+    const y = antes.get(id) - f.getBoundingClientRect().top - scrollY;
+    if (y) f.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration: 500, easing: 'ease-out' });
+  }
+}
 
 /** Al terminar un álbum, su podio queda en la biblioteca para otros torneos. */
 function anotarPodio() {
@@ -1172,6 +1302,7 @@ async function votar(id) {
   if (ocupado || !d || (id !== d.a && id !== d.b)) return;
   ocupado = true;
   const donde = location.hash;
+  if (!p.actos.length) p.podar = true; // las partidas que ya iban a medias siguen con todos sus duelos
   p.actos.push({ g: id });
   anotarPodio(); guardar(); parar();
   const liga = p.modo !== 'bracket' && p.modo !== 'rey' && !d.extra;
@@ -1190,6 +1321,19 @@ const hacer = {
   oir: (d) => escuchar(d.id),
   completa: (d, b) => completa(d.id, b),
   votar: (d) => votar(d.id),
+  descartar(d) {
+    const { fuera, jugadoras } = enJuego(cual());
+    const i = fuera.indexOf(d.id);
+    if (i >= 0) fuera.splice(i, 1); else if (jugadoras.length - fuera.length > 3) fuera.push(d.id); else return;
+    guardar(); pintar();
+  },
+  cribado: () => ir(`jugar/${cual()}`),
+  apartar() {
+    if (ocupado) return;
+    apartado = !apartado; if (apartado) parar();
+    $('main').classList.toggle('apartado', apartado);
+    $(apartado ? '.volver' : '.mesa [data-hacer=apartar]').focus({ preventScroll: true });
+  },
   deshacer() {
     const p = enJuego(cual());
     if (ocupado || !p?.actos.length || (cual() !== 'royale' && torneo().royale)) return;
@@ -1264,6 +1408,7 @@ document.addEventListener('change', (ev) => {
   const { id, dataset: d, value, checked, files } = ev.target;
   if (id === 'archivo') { if (files[0]) importar(files[0]); ev.target.value = ''; return; }
   if (id === 'volumen') { guardar(); return; }
+  if (id === 'punto') { E.punto = Number(value); guardar(); if (mando?.dura >= 60) mando.seek(Math.round(mando.dura * E.punto)); return; }
   if (d.marcar) {
     const a = buscarAlbum(d.marcar);
     if (checked) seleccion.marcados.set(a.id, a.podio ? 'previo' : a.modo); else seleccion.marcados.delete(a.id);
@@ -1277,7 +1422,9 @@ document.addEventListener('keydown', (ev) => {
   const k = ev.key.toLowerCase();
   const lados = document.querySelectorAll('.lado');
   const decide = $('.decide');
-  if (k === 'z') hacer.deshacer();
+  if (k === 'l' && $('.mesa')) hacer.apartar();
+  else if (apartado) return;
+  else if (k === 'z') hacer.deshacer();
   else if (decide) {
     if (k === 'r') hacer.repesca({ si: 1 });
     else if (k === 'enter' && !ev.target.closest('button, a')) hacer.repesca({});
