@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Songs Top</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Torneo de canciones: escucha dos, vota una y descubre cuál es la mejor de cada álbum.">
+<meta name="theme-color" content="#1a0509">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2317090c'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23d9f24b'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%2317090c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Instrument+Sans:wght@400..700&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --fondo: #1a0509; --hondo: #2b0910; --granate: #4a0d18; --linea: #6b2230;
+  --rosa: #f7b7b2; --lima: #d9f24b; --claro: #fbe9e4; --suave: #d3a9a6;
+  --titulo: 'Caprasimo', 'Cooper Black', Georgia, serif;
+  --margen: max(16px, calc((100vw - 1080px) / 2));
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; background: var(--fondo); color: var(--claro); font: 17px/1.5 'Instrument Sans', system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3 { font: 400 clamp(32px, 5vw, 48px)/1.05 var(--titulo); margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { font-size: clamp(23px, 3vw, 28px); }
+h3 { font-size: 19px; line-height: 1.15; }
+p { margin: 0; max-width: 62ch; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
+a { color: inherit; text-underline-offset: 4px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+:focus-visible { outline: 3px solid var(--lima); outline-offset: 3px; }
+main:focus-visible { outline: none; }
+main { flex: 1; width: 100%; padding: 32px var(--margen) 72px; display: grid; gap: 32px; align-content: start; grid-template-columns: minmax(0, 1fr); outline: none; }
+.nota { color: var(--suave); font-size: 15px; }
+.fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.pila { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+
+.boton { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border: 2px solid var(--lima); border-radius: 6px; background: var(--lima); color: var(--hondo); font-weight: 650; line-height: 1.2; text-decoration: none; transition: transform .15s; }
+.boton:hover:not(:disabled) { transform: translateY(-2px); }
+.boton:active:not(:disabled) { transform: translateY(1px); }
+.boton.suave { background: none; color: inherit; border-color: var(--rosa); }
+.boton.chico { min-height: 44px; padding: 6px 16px; font-size: 15px; }
+.enlace { background: none; border: 0; min-height: 44px; padding: 0 4px; text-decoration: underline; text-underline-offset: 4px; }
+.enlace:hover:not(:disabled) { color: var(--lima); }
+
+header, footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px var(--margen); }
+header a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+header nav { display: flex; gap: clamp(16px, 3vw, 28px); }
+header nav a:hover, header nav [aria-current] { color: var(--lima); }
+.marca { font: 400 21px/1 var(--titulo); }
+footer { flex-wrap: wrap; font-size: 15px; color: var(--suave); border-top: 1px solid var(--granate); }
+
+label { display: grid; gap: 6px; font-size: 15px; color: var(--suave); }
+input:not([type=checkbox], [type=range]), select, textarea { width: 100%; min-height: 48px; padding: 10px 14px; background: var(--hondo); border: 1px solid var(--linea); border-radius: 6px; color: var(--claro); font-size: 17px; }
+select { padding-right: 8px; }
+textarea { min-height: 120px; resize: vertical; }
+::placeholder { color: #b08a88; opacity: 1; }
+input[type=checkbox] { width: 24px; height: 24px; margin: 0; accent-color: var(--lima); flex: none; }
+input[type=range] { accent-color: var(--lima); width: 120px; }
+.campos { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); align-items: end; }
+.buscar { display: flex; gap: 10px; }
+.buscar input { flex: 1; }
+
+/* Carátulas y disco */
+.funda { position: relative; display: block; aspect-ratio: 1; width: 100%; border-radius: 3px; overflow: hidden; background: var(--tono, var(--granate)); container-type: inline-size; flex: none; }
+.funda img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.funda b { position: absolute; inset: 8%; font: 400 15cqw/1 var(--titulo); color: var(--claro); overflow: hidden; }
+.mini { width: 56px; }
+
+/* Listas de álbumes */
+.albumes { display: grid; gap: 10px; }
+.album { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px; background: var(--hondo); border-radius: 8px; }
+.album h3 + p, .album p { font-size: 15px; color: var(--suave); }
+.album.marcable { grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 230px); }
+.album.marcable label { display: contents; color: inherit; cursor: pointer; }
+.album.marcada { background: var(--granate); }
+.album .mio { color: var(--rosa); }
+.barra { height: 6px; border-radius: 3px; background: var(--granate); overflow: hidden; }
+.barra i { display: block; height: 100%; width: calc(var(--v) * 100%); background: var(--lima); border-radius: 3px; transition: width .4s; }
+.resultados { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.resultados li { display: grid; gap: 8px; align-content: start; grid-template-rows: auto 1fr auto; }
+.resultados p { font-size: 14px; color: var(--suave); line-height: 1.35; }
+.resultados h3 { font-size: 17px; }
+.zona { background: var(--hondo); border-radius: 8px; padding: clamp(16px, 3vw, 28px); }
+
+/* Bombos y cuadro */
+.bombos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.bombo { background: var(--granate); border-radius: 8px; padding: 16px; }
+.bombo li, .cruce span { display: flex; gap: 10px; align-items: center; }
+.bombo li { padding: 6px 0; line-height: 1.25; }
+.bombo .mini { width: 40px; }
+.cuadro { display: flex; gap: 20px; overflow-x: auto; padding-bottom: 12px; }
+.ronda { flex: 0 0 230px; }
+.ronda h3 { margin-bottom: 10px; }
+.ronda ul { display: grid; gap: 8px; }
+.cruce { background: var(--hondo); border-radius: 6px; padding: 10px 12px; font-size: 15px; line-height: 1.3; display: grid; gap: 6px; }
+.cruce .gana { color: var(--lima); font-weight: 650; }
+.cruce .cae { color: var(--suave); text-decoration: line-through; }
+.cruce.ahora { box-shadow: inset 0 0 0 2px var(--rosa); }
+.sorteo .mini { width: 40px; }
+.sorteo { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.sorteo .cruce { font-size: 16px; padding: 14px; animation: cae .45s backwards; animation-delay: calc(var(--i) * 110ms); }
+@keyframes cae { from { opacity: 0; transform: translateY(-26px) rotate(-2deg); } }
+
+/* Duelo */
+.enjuego { gap: 20px; padding-top: 16px; }
+.cinta { display: grid; gap: 8px; }
+.cinta div:first-child { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.cinta h1 { font: 400 20px/1.2 var(--titulo); }
+.lados { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 3vw, 32px); }
+.lado { position: relative; background: var(--hondo); border-radius: 10px; padding: clamp(14px, 2.4vw, 28px); display: grid; grid-template-rows: auto 1fr auto auto; gap: 14px; transition: transform .45s cubic-bezier(.2, .9, .3, 1.2), opacity .35s, background .3s, filter .35s; }
+.estuche { position: relative; width: min(68%, 270px, 36svh); aspect-ratio: 1; margin-inline: auto; translate: -12% 0; }
+.estuche .funda { position: absolute; inset: 0; box-shadow: 0 4px 18px #0007; }
+.disco { position: absolute; inset: 3%; border-radius: 50%; transform: translateX(22%); transition: transform .5s; background: repeating-radial-gradient(circle, #0000 0 2px, #ffffff12 2px 3px), #0e0306; }
+.disco::before, .disco::after { content: ''; position: absolute; border-radius: 50%; }
+.disco::before { inset: 0; background: conic-gradient(#0000 20deg, #ffffff30 45deg, #0000 72deg 200deg, #ffffff26 225deg, #0000 250deg); }
+.disco::after { inset: 33%; background: radial-gradient(circle, var(--fondo) 0 7%, var(--lima) 7.5%); }
+.sonando .disco { transform: translateX(38%); }
+.sonando .disco::before { animation: giro 1.8s linear infinite; }
+@keyframes giro { to { transform: rotate(1turn); } }
+.datos h2 { font-size: clamp(22px, 3vw, 32px); }
+.datos p { color: var(--suave); font-size: 15px; margin-top: 4px; }
+.oir { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.play { position: relative; overflow: hidden; min-width: 128px; }
+.play::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--p, 0) * 100%); background: var(--lima); }
+.marco { width: 100%; }
+.marco iframe { display: block; width: 100%; border: 0; border-radius: 12px; }
+.fallo { color: var(--rosa); font-size: 15px; width: 100%; }
+.votar { width: 100%; min-height: 56px; font-size: 19px; }
+.lado.gana { background: var(--granate); transform: scale(1.03); z-index: 1; }
+.lado.gana .disco { transform: translateX(46%) rotate(200deg); }
+.lado.gana::after { content: var(--premio); position: absolute; top: 12px; right: 18px; font: 400 40px/1 var(--titulo); color: var(--lima); animation: sube .8s both; }
+.lado.cae { transform: scale(.95) rotate(-.6deg); opacity: .45; filter: saturate(.3); }
+@keyframes sube { from { opacity: 0; transform: translateY(40px) scale(.4); } 50% { opacity: 1; transform: translateY(-6px) scale(1.15); } }
+.decide { background: var(--rosa); color: var(--hondo); border-radius: 8px; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; animation: aparece .3s; }
+.decide .boton { background: var(--hondo); border-color: var(--hondo); color: var(--claro); }
+.decide .boton.suave { background: none; color: inherit; }
+.decide :focus-visible { outline-color: var(--hondo); }
+.mandos { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; justify-content: space-between; font-size: 15px; color: var(--suave); }
+.mandos label { display: flex; align-items: center; gap: 10px; }
+kbd { font: 600 13px/1 'Instrument Sans', system-ui, sans-serif; border: 1px solid var(--linea); border-radius: 4px; padding: 3px 6px; color: var(--claro); }
+@media (hover: none), (max-width: 760px) { .teclas { display: none; } }
+@keyframes aparece { from { opacity: 0; transform: translateY(14px); } }
+.entra { animation: aparece .35s; }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: right; font-weight: 500; color: var(--suave); font-size: 15px; }
+td, th { padding: 9px 8px; border-bottom: 1px solid var(--granate); text-align: right; }
+td:nth-child(2), th:nth-child(2) { text-align: left; width: 99%; overflow-wrap: anywhere; line-height: 1.3; }
+td:last-child { font-weight: 700; }
+tr.ahora td { background: var(--granate); }
+tr.top td:first-child { color: var(--lima); font-weight: 700; }
+
+/* Podio */
+.podio { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: clamp(8px, 2vw, 20px); align-items: end; max-width: 760px; }
+.podio li { display: grid; gap: 10px; text-align: center; animation: aparece .5s backwards; animation-delay: calc((3 - var(--n)) * 180ms); }
+.podio li:nth-child(1) { order: 2; } .podio li:nth-child(2) { order: 1; } .podio li:nth-child(3) { order: 3; }
+.podio .funda { width: 78%; margin-inline: auto; }
+.podio h3 { font-size: clamp(16px, 2.3vw, 22px); }
+.podio small { color: var(--suave); font-size: 14px; line-height: 1.3; }
+.peana { background: var(--granate); border-radius: 6px 6px 0 0; font: 400 30px/1 var(--titulo); padding-top: 14px; height: calc(130px - var(--n) * 26px); }
+li:nth-child(1) > .peana { background: var(--lima); color: var(--hondo); }
+
+/* Tarjeta final */
+.wrapped { position: relative; overflow: hidden; background: var(--rosa); color: var(--hondo); border-radius: 12px; padding: clamp(24px, 5vw, 56px); display: grid; gap: 32px clamp(24px, 5vw, 64px); grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; }
+.wrapped .estuche { width: min(76%, 340px); }
+.wrapped .estuche .disco { transform: translateX(34%); }
+.wrapped .estuche .disco::before { animation: giro 4s linear infinite; }
+.wrapped h1 { font-size: clamp(38px, 6.4vw, 76px); }
+.wrapped .puestos { display: grid; gap: 8px; border-top: 2px solid var(--hondo); padding-top: 16px; }
+.wrapped .puestos b { font: 400 20px/1.2 var(--titulo); }
+.cifras { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; border-top: 2px solid var(--hondo); padding-top: 20px; }
+.cifras dt { font-size: 15px; } .cifras dd { margin: 0; font: 400 24px/1.15 var(--titulo); overflow-wrap: anywhere; }
+.cifras div { display: grid; align-content: start; gap: 2px; }
+.confeti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+.confeti i { position: absolute; top: -20px; left: calc(var(--x) * 1%); width: 10px; height: 16px; background: var(--c); animation: llueve calc(var(--t) * 1s) calc(var(--d) * 1s) ease-in both; }
+@keyframes llueve { to { transform: translate(calc(var(--v) * 1px), 105vh) rotate(calc(var(--v) * 9deg)); } }
+
+/* Editor */
+.temas { display: grid; gap: 8px; counter-reset: n; }
+.temas li { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1.2fr) 44px; gap: 8px; align-items: center; counter-increment: n; }
+.temas li::before { content: counter(n); color: var(--suave); text-align: right; }
+.quitar { background: none; border: 0; width: 44px; height: 44px; font-size: 24px; line-height: 1; color: var(--suave); }
+.quitar:hover { color: var(--claro); }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 4px; }
+dialog { max-width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 10px; padding: 24px; background: var(--granate); color: var(--claro); }
+dialog::backdrop { background: #0009; }
+dialog form { display: grid; gap: 18px; }
+#aviso { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; background: var(--claro); color: var(--hondo); padding: 12px 20px; border-radius: 6px; width: max-content; max-width: calc(100vw - 32px); z-index: 9; box-shadow: 0 4px 20px #0008; }
+
+@media (max-width: 640px) {
+  main { padding-top: 20px; gap: 24px; }
+  .enjuego { padding-top: 8px; gap: 12px; }
+  .lados { grid-template-columns: minmax(0, 1fr); }
+  .lado { grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 10px 26px; padding: 14px; }
+  .estuche { width: 92px; margin: 0; translate: none; }
+  .lado.gana .disco { transform: translateX(24%) rotate(200deg); }
+  .datos { align-self: center; }
+  .oir, .lado .votar { grid-column: 1 / -1; }
+  .votar { min-height: 50px; }
+  .album.marcable { grid-template-columns: auto auto minmax(0, 1fr); }
+  .album.marcable select { grid-column: 1 / -1; }
+  .album { grid-template-columns: auto minmax(0, 1fr); }
+  .album > .fila { grid-column: 1 / -1; }
+  .wrapped { grid-template-columns: minmax(0, 1fr); }
+  .wrapped .estuche { width: 62%; }
+  .temas li { grid-template-columns: 22px minmax(0, 1fr) 44px; padding-bottom: 8px; }
+  .temas li input:nth-of-type(2) { grid-column: 2; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } .confeti { display: none; } }
+</style>
+</head>
+<body>
+<header><a class="marca" href="#">Songs Top</a><nav><a href="#">Torneo</a><a href="#biblioteca">Biblioteca</a></nav></header>
+<main tabindex="-1"></main>
+<footer><span>Todo se guarda en este navegador.</span><span class="fila"><button class="enlace" data-hacer="exportar">Exportar datos</button><button class="enlace" data-hacer="importar">Importar datos</button></span><input type="file" id="archivo" accept=".json,application/json" hidden></footer>
+<dialog></dialog>
+<div id="aviso" role="status" hidden></div>
+<script>
+/* ===== MOTOR DEL TORNEO =====
+   Una partida guarda solo quién juega, una semilla y la lista de votos.
+   Todo lo demás (tabla, cuadro, siguiente duelo) se recalcula, y por eso deshacer es quitar el último voto. */
+const azar = (s) => () => {
+  s = (s + 0x6D2B79F5) | 0;
+  let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const mezclar = (lista, rnd) => {
+  const l = [...lista];
+  for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+  return l;
+};
+/** De muchas mezclas al azar, la que menos molesta. */
+const mejorMezcla = (lista, rnd, coste, veces = 250) => {
+  let mejor = null; let menor = Infinity;
+  for (let i = 0; i < veces && menor > 0; i++) {
+    const l = mezclar(lista, rnd); const c = coste(l);
+    if (c < menor) { mejor = l; menor = c; }
+  }
+  return mejor;
+};
+const par = (a, b) => (a < b ? `${a}\n${b}` : `${b}\n${a}`);
+
+/** Pide un voto y lo apunta. `extra` es un desempate: decide el orden, pero no suma puntos. */
+function* duelo(c, cruce) {
+  if (c.rnd() < 0.5) [cruce.a, cruce.b] = [cruce.b, cruce.a];
+  cruce.fase ??= c.fase;
+  const acto = yield cruce;
+  const g = acto.g;
+  const p = g === cruce.a ? cruce.b : cruce.a;
+  Object.assign(cruce, { g, p, rep: acto.rep });
+  c.ultimo = cruce;
+  c.jugados += 1;
+  c.cara.set(par(g, p), g);
+  if (!cruce.extra) {
+    c.datos.get(g).g += 1; c.datos.get(g).pts += 1; c.datos.get(g).ganadas.push(p);
+    c.datos.get(p).p += 1;
+  }
+  return cruce;
+}
+
+/** Empareja a todos sin repetir rival. Devuelve null si no se puede. */
+function emparejar(orden, vetado) {
+  let pasos = 4000;
+  const ir = (l) => {
+    if (!l.length) return [];
+    for (let j = 1; j < l.length; j++) {
+      if (--pasos < 0) return null;
+      if (vetado(l[0], l[j])) continue;
+      const resto = ir(l.filter((_, k) => k && k !== j));
+      if (resto) return [[l[0], l[j]], ...resto];
+    }
+    return null;
+  };
+  return ir(orden);
+}
+
+function* ligaRapida(c) {
+  const n = c.ids.length;
+  if (n <= 6 || c.rondas >= n - 1) return yield* ligaCompleta(c);
+  c.previstos = c.rondas * Math.floor(n / 2);
+  const base = mezclar(c.ids, c.rnd);
+  const mismoAlbum = (a, b) => c.info.get(a).album === c.info.get(b).album;
+  const repetido = (a, b) => c.cara.has(par(a, b));
+  for (let r = 1; r <= c.rondas; r++) {
+    c.fase = `Ronda ${r} de ${c.rondas}`;
+    const orden = [...base].sort((a, b) => c.datos.get(b).pts - c.datos.get(a).pts);
+    // Con números impares descansa una de las últimas que aún no haya descansado
+    const libres = n % 2 ? [...orden].reverse().sort((a, b) => c.datos.get(a).libres - c.datos.get(b).libres) : [null];
+    const vetos = [(a, b) => repetido(a, b), () => false];
+    if (c.varios && r <= 2) vetos.unshift((a, b) => repetido(a, b) || mismoAlbum(a, b));
+    let pares = null; let libre = null;
+    for (const veto of vetos) {
+      for (libre of libres.slice(0, 5)) { pares = emparejar(orden.filter((x) => x !== libre), veto); if (pares) break; }
+      if (pares) break;
+    }
+    if (libre) { c.datos.get(libre).libres += 1; c.datos.get(libre).pts += 1; }
+    for (const [a, b] of pares) yield* duelo(c, { a, b });
+  }
+  return yield* podioLiga(c);
+}
+
+function* ligaCompleta(c) {
+  const l = mezclar(c.ids, c.rnd);
+  if (l.length % 2) l.push(null);
+  const n = l.length;
+  c.previstos = c.ids.length * (c.ids.length - 1) / 2;
+  for (let r = 1; r < n; r++) {
+    c.fase = `Jornada ${r} de ${n - 1}`;
+    for (let i = 0; i < n / 2; i++) if (l[i] && l[n - 1 - i]) yield* duelo(c, { a: l[i], b: l[n - 1 - i] });
+    l.splice(1, 0, l.pop());
+  }
+  return yield* podioLiga(c);
+}
+
+/** Top 3 por puntos. Empates: primero el duelo directo y, si no lo hubo, un duelo extra. */
+function* podioLiga(c) {
+  const top = [];
+  const puntos = [...new Set(c.ids.map((x) => c.datos.get(x).pts))].sort((a, b) => b - a);
+  for (const pts of puntos) {
+    const grupo = c.ids.filter((x) => c.datos.get(x).pts === pts);
+    while (top.length < 3 && grupo.some(Boolean)) {
+      let l = grupo;
+      while (l.length > 1) {
+        const sig = [];
+        for (let i = 0; i < l.length; i += 2) {
+          const [a, b] = [l[i], l[i + 1]];
+          if (!a || !b) { sig.push(a || b || null); continue; }
+          let g = c.cara.get(par(a, b));
+          if (!g) { c.previstos += 1; c.fase = 'Desempate'; g = (yield* duelo(c, { a, b, extra: true })).g; }
+          sig.push(g);
+        }
+        l = sig;
+      }
+      top.push(l[0]);
+      grupo[grupo.indexOf(l[0])] = null;
+    }
+    if (top.length === 3) break;
+  }
+  return top;
+}
+
+const nombreRonda = (n) => ({ 2: 'Final', 4: 'Semifinales', 8: 'Cuartos de final', 16: 'Octavos de final', 32: 'Dieciseisavos' }[n] || `Ronda de ${n}`);
+
+/** Coloca a las jugadoras en el cuadro, con los pases directos que hagan falta. */
+function sortear(c) {
+  const n = c.ids.length;
+  let s = 2; while (s < n) s *= 2;
+  const album = (x) => c.info.get(x).album;
+  const bombo = (x) => c.info.get(x).bombo || 1;
+  const orden = mezclar(c.ids, c.rnd).sort((a, b) => bombo(a) - bombo(b));
+  const cruces = orden.splice(0, s - n).map((x) => [x, null]); // pasan directas las del bombo 1
+  const altos = orden.slice(0, orden.length / 2);
+  const bajos = orden.slice(orden.length / 2);
+  let mejor = null;
+  const reglas = [(a, b) => album(a) !== album(b) && bombo(a) !== bombo(b), (a, b) => album(a) !== album(b)];
+  for (const vale of reglas) {
+    const de = new Map(); // baja -> alta
+    const buscar = (a, vistas) => mezclar(bajos, c.rnd).some((b) => {
+      if (vistas.has(b) || !vale(a, b)) return false;
+      vistas.add(b);
+      if (de.has(b) && !buscar(de.get(b), vistas)) return false;
+      de.set(b, a); return true;
+    });
+    altos.forEach((a) => buscar(a, new Set()));
+    mejor = de;
+    if (de.size === altos.length) break;
+  }
+  const colocadas = new Set(mejor.values());
+  const sueltas = altos.filter((a) => !colocadas.has(a));
+  bajos.forEach((b) => cruces.push([mejor.get(b) ?? sueltas.pop(), b]));
+  // Reparte los cruces para que las del mismo disco tarden en encontrarse
+  return mejorMezcla(cruces, c.rnd, (l) => {
+    let coste = 0;
+    for (const [grupo, peso] of [[2, 6], [4, 1]]) {
+      for (let i = 0; i < l.length; i += grupo) {
+        const trozo = l.slice(i, i + grupo);
+        const ids = trozo.flat().filter(Boolean);
+        if (c.varios) coste += peso * (ids.length - new Set(ids.map(album)).size);
+        if (grupo === 2 && trozo.length === 2 && trozo.every((x) => !x[1])) coste += 0.1;
+      }
+    }
+    return coste;
+  }).flat();
+}
+
+function* bracket(c) {
+  const n = c.ids.length;
+  let vivas = sortear(c);
+  c.previstos = n - 1 + (n >= 4 ? 1 : 0);
+  const repesca = [];
+  const ronda = (nombre, l) => {
+    const r = { nombre, cruces: [] };
+    for (let i = 0; i < l.length; i += 2) r.cruces.push(l[i] && l[i + 1] ? { a: l[i], b: l[i + 1] } : { libre: l[i] || l[i + 1] });
+    c.cuadro.push(r); c.fase = nombre;
+    return r.cruces;
+  };
+  while (vivas.length > 4) {
+    const sig = [];
+    for (const cruce of ronda(c.cuadro.length || !vivas.includes(null) ? nombreRonda(vivas.length) : 'Ronda inicial', vivas)) {
+      if (cruce.libre) { c.datos.get(cruce.libre).libres += 1; sig.push(cruce.libre); continue; }
+      cruce.repesca = repesca.length < c.cupo;
+      yield* duelo(c, cruce);
+      if (cruce.repesca && cruce.rep) { repesca.push(cruce.p); c.previstos += 1; }
+      c.enRepesca = repesca.length;
+      sig.push(cruce.g);
+    }
+    vivas = sig;
+  }
+  if (repesca.length) {
+    let l = mezclar(repesca, c.rnd);
+    while (l.length > 1) {
+      const sig = [];
+      const cruces = ronda('Repesca', l.length % 2 ? [...l, null] : l);
+      for (const cruce of cruces) {
+        if (cruce.libre) sig.unshift(cruce.libre);
+        else sig.push((yield* duelo(c, cruce)).g);
+      }
+      l = sig;
+    }
+    const [vuelve] = l;
+    c.repescada = vuelve;
+    // Peor balance: menos duelos ganados y, a igualdad, rivales vencidas con menos victorias
+    const fuerza = (x) => c.datos.get(x).g * 1000 + c.datos.get(x).ganadas.reduce((s, y) => s + c.datos.get(y).g, 0);
+    const peor = mezclar(vivas, c.rnd).sort((a, b) => fuerza(a) - fuerza(b))[0];
+    const [plaza] = ronda('Plaza de semifinales', [vuelve, peor]);
+    yield* duelo(c, plaza);
+    if (plaza.g === vuelve) {
+      const i = vivas.indexOf(peor);
+      vivas[i] = vuelve;
+      const rival = i ^ 1;
+      if (c.cara.has(par(vuelve, vivas[rival]))) { // no repite rival en semifinales
+        const otra = (i + 2) % 4;
+        [vivas[i], vivas[otra]] = [vivas[otra], vivas[i]];
+      }
+    }
+  }
+  const caidas = [];
+  if (vivas.length === 4) {
+    const sig = [];
+    for (const cruce of ronda('Semifinales', vivas)) {
+      if (cruce.libre) { sig.push(cruce.libre); continue; }
+      yield* duelo(c, cruce);
+      sig.push(cruce.g); caidas.push(cruce.p);
+    }
+    vivas = sig;
+  }
+  let tercera = caidas[0];
+  if (caidas.length === 2) tercera = (yield* duelo(c, ronda('Tercer puesto', caidas)[0])).g;
+  const final = yield* duelo(c, ronda('Final', vivas)[0]);
+  return [final.g, final.p, tercera].filter(Boolean);
+}
+
+/** La que gana se queda en la pista. Las del bombo 1 salen las últimas. */
+function* rey(c) {
+  const bombo = (x) => c.info.get(x).bombo || 1;
+  const enOrden = (l) => [...l].sort((a, b) => bombo(b) - bombo(a));
+  const orden = enOrden(mejorMezcla(c.ids, c.rnd, (l) => {
+    const o = enOrden(l);
+    return c.varios ? o.filter((x, i) => i && c.info.get(x).album === c.info.get(o[i - 1]).album).length : 0;
+  }));
+  c.previstos = orden.length - 1;
+  const salida = new Map();
+  let reina = orden[0];
+  for (let i = 1; i < orden.length; i++) {
+    c.fase = `Aspirante ${i} de ${orden.length - 1}`;
+    const d = yield* duelo(c, { a: reina, b: orden[i] });
+    salida.set(d.p, i); reina = d.g;
+  }
+  const resto = orden.filter((x) => x !== reina).sort((a, b) => c.datos.get(b).g - c.datos.get(a).g || salida.get(b) - salida.get(a));
+  return [reina, ...resto.slice(0, 2)];
+}
+
+const MODOS = {
+  rapida: { nombre: 'Liga rápida', hacer: ligaRapida },
+  completa: { nombre: 'Liga completa', hacer: ligaCompleta },
+  bracket: { nombre: 'Bracket + repesca', hacer: bracket },
+  rey: { nombre: 'Rey de la pista', hacer: rey },
+};
+
+/** partida = { modo, rondas, cupo, semilla, jugadoras: [{ id, album, bombo }], actos: [{ g, rep }] } */
+function jugar(partida) {
+  const c = {
+    rnd: azar(partida.semilla), rondas: partida.rondas || 5, cupo: partida.cupo || 0,
+    ids: partida.jugadoras.map((j) => j.id), info: new Map(partida.jugadoras.map((j) => [j.id, j])),
+    datos: new Map(partida.jugadoras.map((j) => [j.id, { id: j.id, g: 0, p: 0, pts: 0, libres: 0, ganadas: [] }])),
+    varios: new Set(partida.jugadoras.map((j) => j.album)).size > 1,
+    cara: new Map(), cuadro: [], fase: '', jugados: 0, previstos: 0, enRepesca: 0, ultimo: null, repescada: null,
+  };
+  const it = MODOS[partida.modo].hacer(c);
+  let paso = it.next();
+  for (const acto of partida.actos) {
+    if (paso.done || (acto.g !== paso.value.a && acto.g !== paso.value.b)) throw new Error('Partida no válida');
+    paso = it.next(acto);
+  }
+  const podio = paso.done ? paso.value : null;
+  const puesto = (x) => { const i = podio ? podio.indexOf(x) : -1; return i < 0 ? 9 : i; };
+  return {
+    duelo: paso.done ? null : paso.value, podio, repescada: c.repescada, ultimo: c.ultimo, cuadro: c.cuadro,
+    jugados: c.jugados, previstos: c.previstos, enRepesca: c.enRepesca,
+    tabla: [...c.datos.values()].sort((a, b) => puesto(a.id) - puesto(b.id) || b.pts - a.pts || a.p - b.p),
+  };
+}
+
+function duelosPrevistos(modo, n, rondas) {
+  if (modo === 'bracket') return n - 1 + (n >= 4 ? 1 : 0);
+  if (modo === 'rey') return n - 1;
+  return modo === 'completa' || n <= 6 || rondas >= n - 1 ? n * (n - 1) / 2 : rondas * Math.floor(n / 2);
+}
+/* ===== FIN DEL MOTOR ===== */
+
+/* ===== UTILIDADES ===== */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (x) => `&#${x.charCodeAt(0)};`);
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+const texto = (x, max = 300) => (typeof x === 'string' || typeof x === 'number' ? String(x).trim().slice(0, max) : '');
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+/** Solo enlaces web o archivos junto a la página (audio/tema.mp3). */
+const enlaceSeguro = (u) => {
+  const t = texto(u, 2000);
+  if (!t || /^https?:\/\//i.test(t) || /^spotify:track:\w+$/.test(t)) return t;
+  return /^[a-z][a-z0-9+.-]*:|^\/\//i.test(t) ? '' : t;
+};
+
+/** Qué se puede hacer con un enlace: incrustarlo, reproducirlo o solo abrirlo. */
+function leerEnlace(url) {
+  if (!url) return null;
+  let m = url.match(/spotify(?:\.com\/(?:intl-\w+\/)?(?:embed\/)?|:)(track|album|playlist|episode)[/:](\w+)/);
+  if (m) return { tipo: 'Spotify', src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, alto: m[1] === 'track' ? 152 : 352, fuera: `https://open.spotify.com/${m[1]}/${m[2]}` };
+  m = url.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
+  if (m) return { tipo: 'YouTube', src: `https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1`, alto: 200, fuera: `https://www.youtube.com/watch?v=${m[1]}` };
+  if (/^https?:/i.test(url) && /music\.apple\.com|soundcloud\.com|tidal\.com|deezer\.com/i.test(url)) return { fuera: url };
+  return { audio: url, fuera: url };
+}
+
+let quitarAviso;
+function avisar(t) {
+  $('#aviso').textContent = t; $('#aviso').hidden = false;
+  clearTimeout(quitarAviso); quitarAviso = setTimeout(() => { $('#aviso').hidden = true; }, 4500);
+}
+function confirmar(titulo, detalle, si) {
+  const d = $('dialog');
+  d.innerHTML = `<form method="dialog"><h2>${esc(titulo)}</h2><p>${esc(detalle)}</p>
+    <div class="fila"><button class="boton" value="si">${esc(si)}</button><button class="boton suave" value="">Cancelar</button></div></form>`;
+  d.returnValue = '';
+  d.showModal();
+  return new Promise((ok) => { d.onclose = () => ok(d.returnValue === 'si'); });
+}
+
+/* ===== DATOS GUARDADOS ===== */
+const CLAVE = 'songs-top';
+const vacio = () => ({ version: 1, albumes: [], torneos: [], actual: null, volumen: 0.8 });
+
+const limpiarCancion = (c, id) => ({
+  id, titulo: texto(c.titulo ?? c.title) || 'Sin título', clip: enlaceSeguro(c.clip),
+  enlace: enlaceSeguro(c.enlace ?? c.audioUrl ?? c.url), apple: enlaceSeguro(c.apple),
+});
+/** `nuevas` da identificadores nuevos: hace falta con archivos escritos a mano, donde se repiten. */
+function limpiarAlbum(a, nuevas) {
+  const lista = Array.isArray(a?.canciones) ? a.canciones : a?.tracks;
+  if (!Array.isArray(lista)) return null;
+  const canciones = lista.filter((c) => c && typeof c === 'object').map((c) => limpiarCancion(c, nuevas ? uid() : texto(c.id) || uid()));
+  const ids = new Set(canciones.map((c) => c.id));
+  const podio = Array.isArray(a.podio) ? a.podio.filter((x) => ids.has(x)).slice(0, 3) : [];
+  const modo = { league: 'rapida', bracket: 'bracket' }[a.mode] || a.modo;
+  return {
+    id: nuevas ? uid() : texto(a.id) || uid(), titulo: texto(a.titulo ?? a.title) || 'Sin título', artista: texto(a.artista ?? a.artist),
+    portada: enlaceSeguro(a.portada ?? a.cover), anio: texto(a.anio, 4), coleccion: a.coleccion || null,
+    modo: ['rapida', 'completa', 'bracket'].includes(modo) ? modo : 'rapida',
+    podio: podio.length ? podio : null, repescada: ids.has(a.repescada) ? a.repescada : null, canciones,
+  };
+}
+const limpiarPartida = (p, validas) => {
+  if (!p) return null;
+  const limpia = {
+    modo: p.modo, rondas: Number(p.rondas) || 5, cupo: Number(p.cupo) || 0, semilla: Number(p.semilla) || 1, vista: !!p.vista,
+    jugadoras: p.jugadoras.map((j) => ({ id: texto(j.id), album: texto(j.album), bombo: Number(j.bombo) || 1 })),
+    actos: p.actos.map((x) => ({ g: texto(x.g), ...(typeof x.rep === 'boolean' ? { rep: x.rep } : {}) })),
+  };
+  if (limpia.jugadoras.length < 2 || !limpia.jugadoras.every((j) => validas.has(j.id))) throw new Error('Partida no válida');
+  jugar(limpia); // falla si los votos no cuadran
+  return limpia;
+};
+function limpiarTorneo(t) {
+  try {
+    const entradas = t.entradas.map((e) => {
+      const album = limpiarAlbum(e.album);
+      const ids = new Set(album.canciones.map((c) => c.id));
+      const previo = Array.isArray(e.previo) ? e.previo.filter((x) => ids.has(x)) : null;
+      const partida = limpiarPartida(e.partida, ids);
+      if (!partida && !previo?.length) throw new Error('Álbum sin partida');
+      return { album, partida, previo: partida ? null : previo };
+    });
+    const todas = new Set(entradas.flatMap((e) => e.album.canciones.map((c) => c.id)));
+    return {
+      id: texto(t.id) || uid(), nombre: texto(t.nombre, 80) || 'Torneo', creado: Number(t.creado) || Date.now(),
+      rondas: Number(t.rondas) || 5, cupo: Number(t.cupo) || 4, tops: Number(t.tops) || 3, conRepesca: !!t.conRepesca, modoRoyale: MODOS[t.modoRoyale] ? t.modoRoyale : 'bracket',
+      oidas: Object.fromEntries(Object.entries(t.oidas || {}).filter(([k, v]) => todas.has(k) && Number.isFinite(v))),
+      entradas, royale: limpiarPartida(t.royale, todas),
+    };
+  } catch { return null; }
+}
+function limpiarEstado(x) {
+  const e = vacio();
+  e.albumes = (Array.isArray(x.albumes) ? x.albumes : []).map((a) => limpiarAlbum(a)).filter(Boolean);
+  e.torneos = (Array.isArray(x.torneos) ? x.torneos : []).map(limpiarTorneo).filter(Boolean);
+  e.actual = e.torneos.some((t) => t.id === x.actual) ? x.actual : null;
+  if (x.volumen >= 0 && x.volumen <= 1) e.volumen = x.volumen;
+  return e;
+}
+
+let E = vacio();
+try {
+  const crudo = localStorage.getItem(CLAVE);
+  if (crudo) {
+    try { E = limpiarEstado(JSON.parse(crudo)); } catch { localStorage.setItem(`${CLAVE}-roto`, crudo); }
+  }
+} catch { /* navegador sin almacenamiento */ }
+function guardar() {
+  try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch { avisar('No se ha podido guardar. Exporta los datos para no perderlos.'); }
+}
+// Otra pestaña ha guardado: se usa lo suyo para no pisarlo
+addEventListener('storage', (ev) => {
+  if (ev.key !== CLAVE || !ev.newValue) return;
+  try { E = limpiarEstado(JSON.parse(ev.newValue)); leerBorrador(); pintar(); } catch { /* se queda lo que hay */ }
+});
+
+function exportar() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(E, null, 1)], { type: 'application/json' }));
+  a.download = `songs-top-${new Date().toLocaleDateString('sv')}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function importar(archivo) {
+  let x;
+  try { x = JSON.parse(await archivo.text()); } catch { avisar('Ese archivo no es un JSON válido.'); return; }
+  if (Array.isArray(x?.albums)) { // formato sencillo escrito a mano: se suma a la biblioteca
+    const nuevos = x.albums.map((a) => limpiarAlbum(a, true)).filter((a) => a?.canciones.length && !(a.coleccion && buscarColeccion(a.coleccion)));
+    E.albumes.push(...nuevos); guardar(); pintar();
+    avisar(nuevos.length ? `${plural(nuevos.length, 'álbum añadido', 'álbumes añadidos')} a la biblioteca.` : 'Esos álbumes ya estaban en la biblioteca.');
+    return;
+  }
+  if (!Array.isArray(x?.albumes)) { avisar('Ese archivo no es de Songs Top.'); return; }
+  const nuevo = limpiarEstado(x);
+  const trae = `Trae ${plural(nuevo.albumes.length, 'álbum', 'álbumes')} y ${plural(nuevo.torneos.length, 'torneo', 'torneos')}. Sustituirá todo lo que hay en este navegador.`;
+  if ((E.albumes.length || E.torneos.length) && !await confirmar('¿Importar estos datos?', trae, 'Sustituir')) return;
+  E = nuevo; seleccion = null; guardar(); parar(); ir(''); avisar('Datos importados.');
+}
+
+/* ===== TORNEO ===== */
+const torneo = () => E.torneos.find((t) => t.id === E.actual);
+const buscarColeccion = (n) => E.albumes.find((a) => a.coleccion === n);
+const buscarAlbum = (id) => E.albumes.find((a) => a.id === id);
+/** Canción por id, con el disco del que sale. */
+function cancion(id, t = torneo()) {
+  for (const { album } of t.entradas) { const c = album.canciones.find((x) => x.id === id); if (c) return { ...c, album }; }
+  return null;
+}
+const nuevaPartida = (modo, t, jugadoras, cupo) => ({ modo, rondas: t.rondas, cupo, semilla: Math.floor(Math.random() * 1e9), jugadoras, actos: [] });
+function crearEntrada(album, modo, t) {
+  const copia = structuredClone(album);
+  if (modo === 'previo') return { album: copia, partida: null, previo: [...album.podio] };
+  return { album: copia, previo: null, partida: nuevaPartida(modo, t, album.canciones.map((c) => ({ id: c.id, album: album.id })), t.cupo) };
+}
+/** Estado de un álbum dentro del torneo. */
+function estadoDe(e) {
+  if (e.previo) return { podio: e.previo, repescada: e.album.repescada, jugados: 0, previstos: 0 };
+  return jugar(e.partida);
+}
+function clasificadas(t) {
+  return t.entradas.flatMap((e) => {
+    const { podio, repescada } = estadoDe(e);
+    if (!podio) return [];
+    const l = podio.slice(0, t.tops).map((id, i) => ({ id, album: e.album.id, bombo: i + 1 }));
+    if (t.conRepesca && repescada && !l.some((x) => x.id === repescada)) l.push({ id: repescada, album: e.album.id, bombo: t.tops + 1 });
+    return l;
+  });
+}
+/** Podio definitivo: el del Battle Royale o, con un solo álbum, el suyo. */
+function definitivo(t) {
+  if (t.royale) return jugar(t.royale).podio;
+  return t.entradas.length === 1 ? estadoDe(t.entradas[0]).podio : null;
+}
+
+/* ===== REPRODUCTOR ===== */
+const audio = new Audio();
+audio.preload = 'none';
+audio.volume = 0.5;
+const regulable = audio.volume === 0.5; // iPhone y iPad no dejan cambiar el volumen desde una web
+const ponerVolumen = () => { if (regulable) audio.volume = E.volumen ** 2; };
+let suena = null; // id de la canción que suena
+let marco = null; // id de la canción con el reproductor completo abierto
+ponerVolumen();
+
+const fuentes = (c) => {
+  const de = leerEnlace(c.enlace);
+  return {
+    clip: de?.audio || c.clip, completo: de?.src ? de : null,
+    fuera: de?.fuera && !de.audio ? de.fuera : c.apple || `https://open.spotify.com/search/${encodeURIComponent(`${c.titulo} ${c.album?.artista || ''}`)}`,
+  };
+};
+function rotular() {
+  document.querySelectorAll('.lado').forEach((l) => {
+    const activa = suena === l.dataset.id;
+    l.classList.toggle('sonando', (activa && !audio.paused) || marco === l.dataset.id);
+    const b = $('.play', l);
+    if (!b) return;
+    b.textContent = activa && !audio.paused ? 'Pausa' : activa && audio.currentTime && !audio.ended ? 'Seguir' : 'Escuchar';
+    b.style.setProperty('--p', activa && audio.duration ? audio.currentTime / audio.duration : 0);
+  });
+}
+function cerrarMarco() {
+  if (!marco) return;
+  marco = null;
+  document.querySelectorAll('.marco').forEach((m) => { m.replaceChildren(); m.hidden = true; });
+  document.querySelectorAll('[data-hacer=completa]').forEach((b) => { b.setAttribute('aria-expanded', 'false'); });
+}
+function parar() { audio.pause(); audio.removeAttribute('src'); suena = null; cerrarMarco(); rotular(); }
+function apuntarEscucha(id) { const t = torneo(); if (t) { t.oidas[id] = (t.oidas[id] || 0) + 1; guardar(); } }
+function noSuena(id) {
+  if (suena !== id) return;
+  suena = null; rotular();
+  const f = $(`.lado[data-id="${CSS.escape(id)}"] .fallo`);
+  if (f) f.hidden = false;
+}
+function escuchar(id) {
+  const c = cancion(id);
+  const { clip } = fuentes(c);
+  if (!clip) return;
+  cerrarMarco();
+  if (suena === id && !audio.paused) { audio.pause(); return; }
+  if (suena !== id) { suena = id; audio.src = clip; apuntarEscucha(id); }
+  audio.play().catch((err) => { if (err.name !== 'AbortError') noSuena(id); });
+  rotular();
+}
+['play', 'pause', 'timeupdate', 'ended'].forEach((n) => audio.addEventListener(n, rotular));
+audio.addEventListener('error', () => { if (suena && audio.getAttribute('src')) noSuena(suena); });
+/** Abre Spotify o YouTube dentro del duelo. Solo hay uno abierto: nunca suenan dos canciones a la vez. */
+function completa(id, boton) {
+  const abierto = marco === id;
+  audio.pause(); cerrarMarco();
+  if (!abierto) {
+    const { completo } = fuentes(cancion(id));
+    const m = $('.marco', boton.closest('.lado'));
+    m.innerHTML = `<iframe src="${esc(completo.src)}" height="${completo.alto}" title="Reproductor de ${completo.tipo}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    m.hidden = false; marco = id; boton.setAttribute('aria-expanded', 'true'); apuntarEscucha(id);
+  }
+  rotular();
+}
+
+/* ===== BUSCADOR (catálogo de Apple Music) ===== */
+const busqueda = { q: '', estado: '', lista: [] };
+const espera = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+/** Algunos móviles bloquean la petición normal, así que hay una segunda vía. */
+const porScript = (url) => new Promise((ok, mal) => {
+  const nombre = `apple${uid()}`;
+  const s = document.createElement('script');
+  const fin = () => { clearTimeout(tope); delete window[nombre]; s.remove(); };
+  const tope = setTimeout(() => { fin(); mal(new Error('Apple no responde')); }, 9000);
+  window[nombre] = (d) => { fin(); ok(d); };
+  s.onerror = () => { fin(); mal(new Error('Apple no responde')); };
+  s.src = `${url}&callback=${nombre}`;
+  document.head.append(s);
+});
+async function apple(ruta) {
+  const url = `https://itunes.apple.com/${ruta}`;
+  try { const r = await fetch(url); return (await r.json()).results; } catch { await espera(1200); }
+  return (await porScript(url)).results;
+}
+const grande = (u) => (u || '').replace(/\/\d+x\d+bb\./, '/600x600bb.');
+const llano = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+async function buscar(q) {
+  busqueda.q = q; busqueda.estado = 'buscando'; busqueda.lista = []; pintar();
+  try {
+    const id = q.match(/music\.apple\.com\/.*?\/(\d{6,})/)?.[1];
+    // Se busca por canciones: encuentra discos que la búsqueda de álbumes de Apple esconde
+    const r = await apple(id ? `lookup?id=${id}&entity=song&country=ES&limit=200` : `search?term=${encodeURIComponent(q)}&entity=song&country=ES&limit=200`);
+    const discos = new Map();
+    const palabras = llano(q).split(/\s+/).filter(Boolean);
+    for (const c of r) {
+      if (c.kind !== 'song' || !c.collectionId || c.trackCount < 2) continue;
+      const artista = c.collectionArtistName || c.artistName;
+      const d = discos.get(c.collectionId) || {
+        id: c.collectionId, titulo: c.collectionName, artista, portada: c.artworkUrl100, n: c.trackCount,
+        anio: (c.releaseDate || '').slice(0, 4), nota: 0,
+      };
+      d.nota += 0.1;
+      discos.set(c.collectionId, d);
+    }
+    for (const d of discos.values()) {
+      const [t, a] = [llano(d.titulo).split(/[^\p{L}\p{N}]+/u), llano(d.artista).split(/[^\p{L}\p{N}]+/u)];
+      d.nota += palabras.reduce((s, p) => s + (t.includes(p) ? 4 : 0) + (a.includes(p) ? 4 : 0), 0) - Math.max(0, a.length - 3) * 0.5;
+    }
+    busqueda.lista = [...discos.values()].sort((a, b) => b.nota - a.nota).slice(0, 12);
+    busqueda.estado = busqueda.lista.length ? '' : 'nada';
+  } catch { busqueda.estado = 'fallo'; }
+  if (busqueda.q === q) pintar();
+}
+async function anadirDeApple(id, boton) {
+  boton.disabled = true; boton.textContent = 'Añadiendo…';
+  try {
+    const r = await apple(`lookup?id=${id}&entity=song&country=ES&limit=200`);
+    const d = r.find((x) => x.wrapperType === 'collection');
+    const temas = r.filter((x) => x.kind === 'song').sort((a, b) => a.discNumber - b.discNumber || a.trackNumber - b.trackNumber);
+    if (!d || temas.length < 2) throw new Error('Sin canciones');
+    if (E.albumes.some((a) => a.coleccion === id)) return;
+    const album = limpiarAlbum({
+      titulo: d.collectionName, artista: d.artistName, portada: grande(d.artworkUrl100), anio: (d.releaseDate || '').slice(0, 4), coleccion: id, modo: 'rapida',
+      canciones: temas.map((c) => ({ titulo: c.trackName, clip: c.previewUrl, apple: c.trackViewUrl })),
+    }, true);
+    E.albumes.push(album);
+    seleccion?.marcados.set(album.id, album.modo);
+    guardar(); avisar(`${album.titulo}: ${album.canciones.length} canciones añadidas.`);
+  } catch { avisar('Apple no ha contestado. Espera un minuto y prueba otra vez.'); }
+  pintar();
+}
+
+/* ===== PIEZAS ===== */
+const funda = (a, clase = '') => {
+  const tono = [...(a.titulo || '')].reduce((s, x) => s + x.codePointAt(0), 0) % 360;
+  return `<span class="funda ${clase}" style="--tono:hsl(${tono} 45% 28%)"><b aria-hidden="true">${esc(a.titulo)}</b>${a.portada ? `<img src="${esc(a.portada)}" alt="" loading="lazy">` : ''}</span>`;
+};
+// Una carátula que no carga deja ver la de color que hay debajo
+document.addEventListener('error', (ev) => { if (ev.target.matches?.('.funda img')) ev.target.remove(); }, true);
+
+const opciones = (pares, puesto) => pares.map(([v, t]) => `<option value="${v}"${String(v) === String(puesto) ? ' selected' : ''}>${esc(t)}</option>`).join('');
+const barra = (v, que) => `<div class="barra" role="progressbar" aria-label="${que}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(v * 100)}"><i style="--v:${v}"></i></div>`;
+
+const buscador = () => `<section class="zona pila">
+  <h2>Añadir un álbum</h2>
+  <form class="buscar" data-enviar="buscar" role="search"><input id="q" name="q" type="search" value="${esc(busqueda.q)}" placeholder="Artista y disco" aria-label="Artista y disco" autocomplete="off" required><button class="boton">Buscar</button></form>
+  <div aria-live="polite">${{
+    buscando: '<p>Buscando…</p>', nada: '<p>No sale ningún disco. Prueba con el nombre del artista y una canción, o pega el enlace del álbum en Apple Music.</p>',
+    fallo: '<p>Apple no ha contestado: limita las búsquedas seguidas. Espera un minuto y prueba otra vez.</p>',
+  }[busqueda.estado] || ''}</div>
+  ${busqueda.lista.length ? `<ul class="resultados">${busqueda.lista.map((d) => {
+    const esta = E.albumes.some((a) => a.coleccion === d.id);
+    return `<li>${funda({ titulo: d.titulo, portada: grande(d.portada) })}<div><h3>${esc(d.titulo)}</h3><p>${esc(d.artista)}, ${esc(d.anio)}. ${plural(d.n, 'canción', 'canciones')}</p></div>
+      <button class="boton chico ${esta ? 'suave' : ''}" id="r${d.id}" data-hacer="anadir" data-id="${d.id}" ${esta ? 'disabled' : ''}>${esta ? 'Añadido' : 'Añadir'}</button></li>`;
+  }).join('')}</ul>` : ''}
+  <p class="nota">¿No está o lo quieres con tus propios audios? <a href="#album/nuevo">Créalo a mano</a>.</p>
+</section>`;
+
+const listaPodio = (ids, t) => `<ol class="podio">${ids.map((id, i) => {
+  const c = cancion(id, t);
+  return `<li style="--n:${i + 1}">${funda(c.album)}<div><h3>${esc(c.titulo)}</h3><small>${esc(c.album.titulo)}</small></div><div class="peana">${i + 1}</div></li>`;
+}).join('')}</ol>`;
+
+/* ===== PANTALLAS ===== */
+let seleccion = null; // torneo que se está montando
+const nuevaSeleccion = (para = null) => ({ para, nombre: '', rondas: 5, cupo: 4, tops: 3, conRepesca: false, marcados: new Map() });
+
+function verInicio() {
+  const t = torneo();
+  const otros = E.torneos.filter((x) => x !== t).reverse();
+  const anteriores = otros.length ? `<section class="pila"><h2>Otros torneos</h2><ul class="albumes">${otros.map((x) => {
+    const d = definitivo(x); const c = d && cancion(d[0], x);
+    return `<li class="album">${funda(c ? c.album : x.entradas[0].album, 'mini')}<div><h3>${esc(x.nombre)}</h3><p>${c ? `Ganó ${esc(c.titulo)}` : 'Sin terminar'}</p></div>
+      <div class="fila"><button class="boton suave chico" data-hacer="abrir" data-id="${esc(x.id)}">Abrir</button><button class="quitar" data-hacer="borrar-torneo" data-id="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">×</button></div></li>`;
+  }).join('')}</ul></section>` : '';
+  if (!t) {
+    return `<section class="pila"><h1>¿Cuál es la mejor canción?</h1>
+      <p>Escucha dos, vota una y repite. Cada álbum saca su podio y las ganadoras se cruzan en el Battle Royale.</p>
+      ${E.albumes.length ? `<div class="fila"><a class="boton" href="#nuevo">Empezar un torneo</a><a class="enlace" style="display:inline-flex;align-items:center" href="#biblioteca">${plural(E.albumes.length, 'álbum', 'álbumes')} en tu biblioteca</a></div>` : ''}</section>
+      ${buscador()}${anteriores}`;
+  }
+  const estados = t.entradas.map(estadoDe);
+  const hechos = estados.filter((e) => e.podio).length;
+  const royale = t.royale && jugar(t.royale);
+  const partes = estados.map((e) => (e.podio ? 1 : e.jugados / e.previstos));
+  if (t.entradas.length > 1) partes.push(royale ? (royale.podio ? 1 : royale.jugados / royale.previstos) : 0);
+  const fin = definitivo(t);
+  const lista = clasificadas(t);
+  return `<section class="pila"><h1>${esc(t.nombre)}</h1>
+      ${barra(partes.reduce((a, b) => a + b, 0) / partes.length, 'Progreso del torneo')}
+      <div class="fila">${fin ? '<a class="boton" href="#final">Ver la canción ganadora</a>' : ''}<a class="boton suave" href="#nuevo">Nuevo torneo</a><button class="enlace" data-hacer="ampliar">Añadir álbumes a este</button></div></section>
+    <section class="pila"><h2>Álbumes</h2><ul class="albumes">${t.entradas.map((e, i) => {
+      const s = estados[i];
+      const c = s.podio && e.album.canciones.find((x) => x.id === s.podio[0]);
+      return `<li class="album">${funda(e.album, 'mini')}<div><h3>${esc(e.album.titulo)}</h3>
+        <p>${c ? `Top 1: <span class="mio">${esc(c.titulo)}</span>${e.previo ? ' (podio anterior)' : ''}` : `${MODOS[e.partida.modo].nombre}. ${s.jugados ? `${s.jugados} de ${s.previstos} duelos` : plural(s.previstos, 'duelo', 'duelos')}`}</p>
+        ${c || !s.jugados ? '' : barra(s.jugados / s.previstos, 'Progreso del álbum')}</div>
+        <div class="fila"><a class="boton chico ${c ? 'suave' : ''}" href="#jugar/${i}" aria-label="${c ? 'Ver podio' : s.jugados ? 'Seguir' : 'Jugar'}: ${esc(e.album.titulo)}">${c ? 'Ver podio' : s.jugados ? 'Seguir' : 'Jugar'}</a></div></li>`;
+    }).join('')}</ul></section>
+    ${t.entradas.length > 1 ? `<section class="zona pila"><h2>Battle Royale</h2>
+      ${royale ? `<p>${royale.podio ? 'Terminado.' : `${royale.jugados} de ${royale.previstos} duelos.`}</p><div class="fila"><a class="boton" href="#jugar/royale">${royale.podio ? 'Ver podio' : 'Seguir'}</a></div>`
+      : `<p>${hechos < 2 ? 'Se abre cuando haya dos álbumes con podio.' : hechos < t.entradas.length ? `Ya hay ${lista.length} canciones clasificadas. Si lo empiezas ahora, ${t.entradas.length - hechos === 1 ? 'el álbum sin terminar se queda' : 'los álbumes sin terminar se quedan'} fuera.` : `Las ${lista.length} clasificadas esperan el sorteo.`}</p>
+        ${hechos < 2 ? '' : `<div class="fila"><a class="boton ${hechos < t.entradas.length ? 'suave' : ''}" href="#jugar/royale">Ir al sorteo</a></div>`}`}</section>` : ''}
+    ${anteriores}`;
+}
+
+function verNuevo() {
+  const s = seleccion ||= nuevaSeleccion();
+  const t = s.para && torneo();
+  const libres = E.albumes.filter((a) => a.canciones.length > 1 && !(t && t.entradas.some((e) => e.album.id === a.id)));
+  const elegidos = libres.filter((a) => s.marcados.has(a.id));
+  const duelos = elegidos.reduce((n, a) => { const m = s.marcados.get(a.id); return n + (m === 'previo' ? 0 : duelosPrevistos(m, a.canciones.length, s.rondas)); }, 0);
+  return `<section class="pila"><h1>${t ? `Añadir a ${esc(t.nombre)}` : 'Nuevo torneo'}</h1>
+      ${t?.royale ? '<p>Al añadir álbumes, el Battle Royale se vuelve a sortear desde cero.</p>' : ''}</section>
+    <form class="pila" data-enviar="empezar">
+      <h2>Marca los álbumes que juegan</h2>
+      ${libres.length ? `<ul class="albumes">${libres.map((a) => {
+        const m = s.marcados.get(a.id);
+        return `<li class="album marcable ${m ? 'marcada' : ''}"><label><input type="checkbox" id="m${esc(a.id)}" data-marcar="${esc(a.id)}" ${m ? 'checked' : ''}>${funda(a, 'mini')}<div><h3>${esc(a.titulo)}</h3><p>${esc(a.artista)}${a.artista ? '. ' : ''}${plural(a.canciones.length, 'canción', 'canciones')}</p></div></label>
+        ${m ? `<select id="f${esc(a.id)}" data-formato="${esc(a.id)}" aria-label="Formato de ${esc(a.titulo)}">${opciones([...(a.podio ? [['previo', 'Usar su último podio']] : []), ...['rapida', 'completa', 'bracket'].map((x) => [x, `${MODOS[x].nombre} (${duelosPrevistos(x, a.canciones.length, s.rondas)})`])], m)}</select>` : ''}</li>`;
+      }).join('')}</ul>` : `<p>${E.albumes.length ? 'No quedan álbumes por añadir. Busca otro aquí debajo.' : 'Tu biblioteca está vacía. Busca un álbum aquí debajo.'}</p>`}
+      ${elegidos.length ? '<p class="nota">El número entre paréntesis son los duelos previstos.</p>' : ''}
+      ${t ? '' : `<div class="campos">
+        <label>Nombre<input id="nombre" data-campo="nombre" value="${esc(s.nombre)}" placeholder="Torneo ${E.torneos.length + 1}" maxlength="80"></label>
+        <label>Rondas de liga rápida<select id="rondas" data-campo="rondas">${opciones([3, 4, 5, 6, 7].map((x) => [x, x]), s.rondas)}</select></label>
+        <label>Cupo de repesca por álbum<select id="cupo" data-campo="cupo">${opciones([3, 4, 5].map((x) => [x, `${x} canciones`]), s.cupo)}</select></label></div>`}
+      <div class="fila"><button class="boton" ${elegidos.length ? '' : 'disabled'}>${t ? 'Añadir al torneo' : 'Empezar torneo'}</button><span class="nota" aria-live="polite">${elegidos.length ? `${plural(elegidos.length, 'álbum', 'álbumes')}, ${plural(duelos, 'duelo', 'duelos')}` : 'Marca al menos uno.'}</span></div>
+    </form>${buscador()}`;
+}
+
+const verBiblioteca = () => `<section class="pila"><h1>Biblioteca</h1>
+    ${E.albumes.length ? `<ul class="albumes">${E.albumes.map((a) => {
+      const c = a.podio && a.canciones.find((x) => x.id === a.podio[0]);
+      return `<li class="album">${funda(a, 'mini')}<div><h3>${esc(a.titulo)}</h3><p>${esc(a.artista)}${a.artista ? '. ' : ''}${plural(a.canciones.length, 'canción', 'canciones')}${c ? `. Top 1: <span class="mio">${esc(c.titulo)}</span>` : ''}</p></div>
+        <div class="fila"><a class="boton suave chico" href="#album/${esc(a.id)}" aria-label="Editar ${esc(a.titulo)}">Editar</a></div></li>`;
+    }).join('')}</ul><div class="fila"><a class="boton" href="#nuevo">Empezar un torneo</a></div>` : '<p>Los álbumes que añadas se quedan aquí para usarlos en cualquier torneo.</p>'}</section>${buscador()}`;
+
+let borrador = null;
+function verAlbum(id) {
+  if (borrador?.clave !== id) {
+    const a = id === 'nuevo' ? { titulo: '', artista: '', portada: '', modo: 'rapida', canciones: [] } : buscarAlbum(id);
+    if (!a) return null;
+    borrador = { ...structuredClone(a), clave: id };
+  }
+  const b = borrador;
+  return `<form class="pila" data-enviar="guardar-album"><h1>${id === 'nuevo' ? 'Álbum nuevo' : 'Editar álbum'}</h1>
+    <div class="campos"><label>Título<input name="titulo" value="${esc(b.titulo)}" required></label><label>Artista<input name="artista" value="${esc(b.artista)}"></label>
+      <label>Enlace de la portada<input name="portada" value="${esc(b.portada)}" placeholder="https://… o portadas/disco.jpg"></label>
+      <label>Formato habitual<select name="modo">${opciones(['rapida', 'completa', 'bracket'].map((x) => [x, MODOS[x].nombre]), b.modo)}</select></label></div>
+    <h2>Canciones</h2>
+    <p class="nota">El enlace es opcional: Spotify, YouTube o un archivo de audio (una dirección web o, si lo subes junto a la página, algo como audio/tema.mp3).</p>
+    <ol class="temas">${b.canciones.map((c) => `<li data-id="${esc(c.id)}"><input value="${esc(c.titulo)}" aria-label="Título" placeholder="Título"><input value="${esc(c.enlace)}" aria-label="Enlace" placeholder="${c.clip ? 'Con fragmento de Apple' : 'Enlace'}"><button type="button" class="quitar" data-hacer="quitar-tema" data-id="${esc(c.id)}" aria-label="Quitar ${esc(c.titulo)}">×</button></li>`).join('')}</ol>
+    <div class="fila"><button type="button" class="boton suave chico" data-hacer="otro-tema">Añadir canción</button></div>
+    <details ${b.canciones.length ? '' : 'open'}><summary>Pegar varias de golpe</summary><div class="pila">
+      <p class="nota">Una por línea: títulos, o enlaces de Spotify. En Spotify para ordenador, selecciona todas las canciones del disco, cópialas y pégalas aquí: cada enlace va a su canción.</p>
+      <textarea id="pegado" aria-label="Canciones o enlaces, uno por línea"></textarea>
+      <div class="fila"><button type="button" class="boton suave chico" data-hacer="pegar">Añadir lo pegado</button></div></div></details>
+    <div class="fila"><button class="boton">Guardar álbum</button><a class="boton suave" href="#biblioteca">Cancelar</a>${id === 'nuevo' ? '' : '<button type="button" class="enlace" data-hacer="borrar-album">Borrar de la biblioteca</button>'}</div></form>`;
+}
+function leerBorrador() {
+  const f = $('[data-enviar=guardar-album]');
+  if (!f || !borrador) return;
+  for (const n of ['titulo', 'artista', 'portada', 'modo']) borrador[n] = f.elements[n].value.trim();
+  f.querySelectorAll('.temas li').forEach((li) => {
+    const c = borrador.canciones.find((x) => x.id === li.dataset.id);
+    [c.titulo, c.enlace] = [...li.querySelectorAll('input')].map((x) => x.value.trim());
+  });
+}
+const temaNuevo = (titulo = '', enlace = '') => ({ id: uid(), titulo, enlace, clip: '', apple: '' });
+const parecido = (t) => llano(t).replace(/\(.*?\)|\[.*?\]| - .*$/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+async function pegar(boton) {
+  leerBorrador();
+  const lineas = $('#pegado').value.split('\n').map((x) => x.trim()).filter(Boolean);
+  if (!lineas.length) return;
+  const esEnlace = (x) => /^(https?:\/\/|spotify:)/.test(x);
+  const enlaces = lineas.filter(esEnlace);
+  lineas.filter((x) => !esEnlace(x)).forEach((x) => borrador.canciones.push(temaNuevo(x)));
+  boton.disabled = true; boton.textContent = 'Leyendo enlaces…';
+  // Spotify y YouTube dicen el título de cada enlace: así va a la canción que toca aunque cambie el orden
+  const mio = borrador;
+  const titulos = await Promise.all(enlaces.map(async (u) => {
+    const de = leerEnlace(u);
+    if (de?.tipo !== 'Spotify') return '';
+    try { return (await (await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(de.fuera)}`)).json()).title || ''; } catch { return ''; }
+  }));
+  if (borrador !== mio) return;
+  leerBorrador();
+  const usadas = new Set(); const sinSitio = [];
+  enlaces.forEach((u, i) => {
+    const c = titulos[i] && borrador.canciones.find((x) => !usadas.has(x) && parecido(x.titulo) && parecido(x.titulo) === parecido(titulos[i]));
+    if (c) { c.enlace = u; usadas.add(c); } else sinSitio.push(i);
+  });
+  const enOrden = enlaces.length === borrador.canciones.length;
+  let nuevas = 0;
+  for (const i of sinSitio) {
+    const c = enOrden && !usadas.has(borrador.canciones[i]) ? borrador.canciones[i] : null;
+    if (c) { c.enlace = enlaces[i]; usadas.add(c); } else { borrador.canciones.push(temaNuevo(titulos[i] || `Canción ${borrador.canciones.length + 1}`, enlaces[i])); nuevas += 1; }
+  }
+  pintar();
+  if (enlaces.length) avisar(`${plural(usadas.size, 'enlace colocado', 'enlaces colocados')}${nuevas ? ` y ${plural(nuevas, 'canción nueva', 'canciones nuevas')}` : ''}. Revisa y guarda.`);
+}
+function guardarAlbum() {
+  leerBorrador();
+  const limpio = limpiarAlbum({ ...borrador, canciones: borrador.canciones.filter((c) => c.titulo || c.enlace) });
+  if (limpio.canciones.length < 2) { avisar('Un álbum necesita al menos dos canciones.'); return; }
+  const i = E.albumes.findIndex((a) => a.id === limpio.id);
+  if (i < 0) { E.albumes.push(limpio); seleccion?.marcados.set(limpio.id, limpio.modo); } else E.albumes[i] = limpio;
+  // En los torneos en marcha cambian los títulos y enlaces, no las canciones que juegan
+  for (const t of E.torneos) for (const e of t.entradas) {
+    if (e.album.id !== limpio.id) continue;
+    Object.assign(e.album, { titulo: limpio.titulo, artista: limpio.artista, portada: limpio.portada });
+    for (const c of e.album.canciones) Object.assign(c, limpio.canciones.find((x) => x.id === c.id));
+  }
+  borrador = null; guardar(); avisar('Álbum guardado.'); ir(seleccion ? 'nuevo' : 'biblioteca');
+}
+
+/* Duelo, podio y sorteo */
+const enJuego = (cual) => { const t = torneo(); return cual === 'royale' ? t?.royale : t?.entradas[cual]?.partida; };
+/** El último voto espera a que se decida si la que cae va a la repesca. */
+const porDecidir = (p, s) => p.actos.length > 0 && s.ultimo?.repesca && p.actos.at(-1).rep === undefined;
+
+function lado(id, tecla, voto) {
+  const c = cancion(id); const f = fuentes(c);
+  return `<article class="lado" data-id="${esc(id)}">
+    <div class="estuche"><div class="disco"></div>${funda(c.album)}</div>
+    <div class="datos"><h2>${esc(c.titulo)}</h2><p>${esc(c.album.titulo)}</p></div>
+    <div class="oir">${f.clip ? `<button class="boton suave chico play" data-hacer="oir" data-id="${esc(id)}" aria-keyshortcuts="${tecla}">Escuchar</button>` : ''}
+      ${f.completo ? `<button class="enlace" data-hacer="completa" data-id="${esc(id)}" aria-expanded="false">Escuchar en ${f.completo.tipo}</button>` : `<a class="enlace" style="display:inline-flex;align-items:center" href="${esc(f.fuera)}" target="_blank" rel="noopener">${f.clip ? 'Abrir fuera' : 'Buscarla en Spotify'}</a>`}
+      <p class="fallo" hidden>Este audio no se puede reproducir aquí. <a href="${esc(f.fuera)}" target="_blank" rel="noopener">Ábrelo fuera</a>.</p>
+      <div class="marco" hidden></div></div>
+    ${voto ? `<button class="boton votar" data-hacer="votar" data-id="${esc(id)}" aria-label="Gana ${esc(c.titulo)}">Gana esta</button>` : ''}
+  </article>`;
+}
+function tabla(s) {
+  const libres = s.tabla.some((x) => x.libres);
+  const ahora = s.duelo ? [s.duelo.a, s.duelo.b] : [];
+  return `<section class="pila"><h2>Clasificación</h2><table><thead><tr><th scope="col"><span aria-label="Puesto">#</span></th><th scope="col">Canción</th><th scope="col"><abbr title="Victorias">V</abbr></th><th scope="col"><abbr title="Derrotas">D</abbr></th><th scope="col">Pts</th></tr></thead>
+    <tbody>${s.tabla.map((x, i) => `<tr class="${ahora.includes(x.id) ? 'ahora' : ''} ${i < 3 && s.jugados ? 'top' : ''}"><td>${i + 1}</td><td>${esc(cancion(x.id).titulo)}</td><td>${x.g}</td><td>${x.p}</td><td>${x.pts}</td></tr>`).join('')}</tbody></table>
+    ${libres ? '<p class="nota">Con canciones impares descansa una por ronda, y descansar suma 1 punto. Los desempates deciden el orden sin sumar puntos.</p>' : ''}</section>`;
+}
+const cruceHTML = (x, d, i = -1) => {
+  // En el sorteo (i >= 0) cada canción lleva su carátula, para ver de qué disco es
+  const tema = (id) => { const c = cancion(id); return `${i < 0 ? '' : funda(c.album, 'mini')}${esc(c.titulo)}`; };
+  return `<li class="cruce ${d && x === d ? 'ahora' : ''}" style="--i:${i}">${x.libre ? `<span>${tema(x.libre)}</span><span class="nota">Pasa directa</span>`
+    : [x.a, x.b].map((id) => `<span class="${x.g ? (x.g === id ? 'gana' : 'cae') : ''}">${tema(id)}</span>`).join('')}</li>`;
+};
+const cuadro = (s) => `<section class="pila"><h2>Cuadro</h2><div class="cuadro" tabindex="0" role="group" aria-label="Cuadro del torneo">${s.cuadro.map((r) => `<div class="ronda"><h3>${esc(r.nombre)}</h3><ul>${r.cruces.map((x) => cruceHTML(x, s.duelo)).join('')}</ul></div>`).join('')}</div></section>`;
+const marcador = (p, s) => (p.modo === 'bracket' ? cuadro(s) : tabla(s));
+
+function verJuego(cual) {
+  const t = torneo();
+  const royale = cual === 'royale';
+  if (!t || (!royale && !t.entradas[cual])) return null;
+  if (royale && !t.royale) return verBombos(t);
+  const p = enJuego(cual);
+  const s = royale ? jugar(p) : estadoDe(t.entradas[cual]);
+  const nombre = royale ? 'Battle Royale' : t.entradas[cual].album.titulo;
+  if (royale && p.modo === 'bracket' && !p.actos.length && !p.vista) {
+    return `<section class="pila"><h1>Así queda el sorteo</h1><ul class="sorteo">${s.cuadro[0].cruces.map((x, i) => cruceHTML(x, null, i)).join('')}</ul>
+      <div class="fila"><button class="boton" data-hacer="sorteo-visto">Empezar los duelos</button><button class="boton suave" data-hacer="resortear">Sortear otra vez</button></div></section>`;
+  }
+  if (p && porDecidir(p, s)) {
+    const { g, p: cae } = s.ultimo;
+    return `<div class="cinta"><div><h1>${esc(nombre)}</h1><span>${esc(s.ultimo.fase)}</span></div>${barra(s.jugados / s.previstos, 'Progreso')}</div>
+      <div class="decide"><p><b>${esc(cancion(cae).titulo)}</b> queda fuera. ¿Le das una segunda oportunidad? Llevas ${s.enRepesca} de ${p.cupo} en la repesca.</p>
+        <div class="fila"><button class="boton" data-hacer="repesca" data-si="1">Enviar a repesca</button><button class="boton suave" data-hacer="repesca">Dejarla fuera</button></div></div>
+      <div class="lados decidido">${[s.ultimo.a, s.ultimo.b].map((id) => lado(id, '', false).replace('class="lado"', `class="lado ${id === g ? 'gana' : 'cae'}" style="--premio:''"`)).join('')}</div>
+      <div class="mandos"><button class="enlace" data-hacer="deshacer">Deshacer voto</button><span class="teclas"><kbd>R</kbd> repesca, <kbd>Intro</kbd> dejarla fuera, <kbd>Z</kbd> deshacer</span></div>`;
+  }
+  if (s.podio) {
+    const sigue = royale ? -1 : t.entradas.findIndex((e) => !estadoDe(e).podio);
+    const salida = royale || t.entradas.length === 1 ? '<a class="boton" href="#final">Ver el resumen final</a>'
+      : sigue >= 0 ? `<a class="boton" href="#jugar/${sigue}">Siguiente: ${esc(t.entradas[sigue].album.titulo)}</a>` : `<a class="boton" href="#jugar/royale">Ir al Battle Royale</a>`;
+    const vuelve = s.repescada && cancion(s.repescada).titulo;
+    return `<section class="pila"><h1>${royale ? 'Podio del Battle Royale' : `Podio de ${esc(nombre)}`}</h1>${listaPodio(s.podio, t)}
+      ${vuelve ? `<p>Ganadora de la repesca: <b>${esc(vuelve)}</b>.</p>` : ''}
+      <div class="fila">${salida}<a class="boton suave" href="#">Volver al torneo</a>${p && (royale || !t.royale) ? '<button class="enlace" data-hacer="deshacer">Deshacer último voto</button>' : ''}</div></section>
+      ${p ? marcador(p, s) : ''}`;
+  }
+  const d = s.duelo;
+  return `<div class="cinta"><div><h1>${esc(nombre)}</h1><span>${esc(d.fase)}. Duelo ${s.jugados + 1} de ${s.previstos}</span></div>${barra(s.jugados / s.previstos, 'Progreso')}
+      ${d.extra ? '<p class="nota">Empate a puntos sin duelo directo: este decide quién va por delante.</p>' : d.fase === 'Plaza de semifinales' ? '<p class="nota">La ganadora de la repesca se juega la plaza contra la clasificada con peor balance.</p>' : ''}</div>
+    <div class="lados">${lado(d.a, '1', true)}${lado(d.b, '2', true)}</div>
+    <div class="mandos"><button class="enlace" data-hacer="deshacer" ${p.actos.length ? '' : 'disabled'}>Deshacer voto</button>
+      <span class="teclas"><kbd>1</kbd> <kbd>2</kbd> escuchar, <kbd>←</kbd> <kbd>→</kbd> votar, <kbd>Z</kbd> deshacer</span>
+      ${regulable ? `<label>Volumen<input type="range" id="volumen" min="0" max="100" value="${Math.round(E.volumen * 100)}"></label>` : ''}</div>
+    ${marcador(p, s)}`;
+}
+
+function verBombos(t) {
+  const l = clasificadas(t);
+  if (new Set(l.map((x) => x.album)).size < 2) return null;
+  const hayRepesca = t.entradas.some((e) => { const s = estadoDe(e); return s.podio && s.repescada && !s.podio.slice(0, t.tops).includes(s.repescada); });
+  const bombos = [...new Set(l.map((x) => x.bombo))].sort();
+  return `<section class="pila"><h1>Sorteo del Battle Royale</h1>
+      <p>Cada bombo se cruza con los demás al azar, sin repetir álbum en la primera ronda siempre que se pueda. Si hay pases directos, son para el bombo 1.</p>
+      <div class="campos"><label>Clasifican de cada álbum<select id="tops" data-royale="tops">${opciones([[1, 'Solo el Top 1'], [2, 'Top 1 y 2'], [3, 'Top 1, 2 y 3']], t.tops)}</select></label>
+        <label>Formato<select id="modoRoyale" data-royale="modoRoyale">${opciones([['bracket', 'Eliminación directa'], ['rapida', 'Liga rápida'], ['rey', 'Rey de la pista']], t.modoRoyale)}</select></label>
+        ${hayRepesca ? `<label>Ganadoras de repesca<select id="conRepesca" data-royale="conRepesca">${opciones([['', 'No entran'], ['1', 'Entran en el último bombo']], t.conRepesca ? '1' : '')}</select></label>` : ''}</div>
+      <div class="bombos">${bombos.map((b) => `<div class="bombo"><h2>Bombo ${b}</h2><ul>${l.filter((x) => x.bombo === b).map((x) => { const c = cancion(x.id, t); return `<li>${funda(c.album, 'mini')}<span>${esc(c.titulo)}</span></li>`; }).join('')}</ul></div>`).join('')}</div>
+      <div class="fila"><button class="boton" data-hacer="sortear">Sortear</button><span class="nota">${plural(l.length, 'canción', 'canciones')}, ${plural(duelosPrevistos(t.modoRoyale, l.length, t.rondas), 'duelo', 'duelos')}</span></div></section>`;
+}
+
+function verFinal() {
+  const t = torneo(); const podio = t && definitivo(t);
+  if (!podio) return null;
+  const c = cancion(podio[0]);
+  const partidas = [...t.entradas.map((e) => e.partida), t.royale].filter(Boolean).map(jugar);
+  const suma = new Map();
+  partidas.flatMap((s) => s.tabla).forEach((x) => { const y = suma.get(x.id) || { g: 0, p: 0 }; suma.set(x.id, { g: y.g + x.g, p: y.p + x.p }); });
+  const mio = suma.get(podio[0]);
+  const [masId, mas] = [...suma].sort((a, b) => b[1].g - a[1].g)[0] || [];
+  const oida = Object.entries(t.oidas).sort((a, b) => b[1] - a[1])[0];
+  const vuelta = podio.find((id) => t.entradas.some((e) => estadoDe(e).repescada === id));
+  const cifras = [
+    ['Duelos votados', partidas.reduce((n, s) => n + s.jugados, 0)],
+    ['Canciones en juego', t.entradas.reduce((n, e) => n + (e.partida ? e.partida.jugadoras.length : e.previo.length), 0)],
+    mio && ['Balance de la ganadora', `${mio.g} V, ${mio.p} D`],
+    masId && masId !== podio[0] && mas.g > mio?.g && ['Más victorias', `${cancion(masId).titulo} (${mas.g})`],
+    oida && ['La más escuchada', cancion(oida[0]).titulo],
+    vuelta && ['Volvió de la repesca', cancion(vuelta).titulo],
+  ].filter(Boolean);
+  return `<article class="wrapped"><div class="estuche"><div class="disco"></div>${funda(c.album)}</div>
+      <div class="pila"><p>${esc(t.nombre)}: la canción definitiva es</p><h1>${esc(c.titulo)}</h1><p>${esc([c.album.artista, c.album.titulo].filter(Boolean).join(', '))}</p>
+        <ol class="puestos">${podio.slice(1).map((id, i) => { const x = cancion(id); return `<li><b>${i + 2}. ${esc(x.titulo)}</b><br>${esc(x.album.titulo)}</li>`; }).join('')}</ol></div>
+      <dl class="cifras">${cifras.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></article>
+    <div class="fila"><a class="boton" href="#nuevo">Nuevo torneo</a><button class="boton suave" data-hacer="ampliar">Añadir álbumes</button><button class="boton suave" data-hacer="reiniciar">Repetir este torneo</button><a class="boton suave" href="#">Volver al torneo</a></div>`;
+}
+function confeti() {
+  const c = document.createElement('div');
+  c.className = 'confeti'; c.setAttribute('aria-hidden', 'true');
+  c.innerHTML = Array.from({ length: 60 }, (_, i) => `<i style="--x:${Math.random() * 100};--t:${2 + Math.random() * 2};--d:${Math.random()};--v:${Math.round(Math.random() * 240 - 120)};--c:${['#d9f24b', '#f7b7b2', '#fbe9e4', '#a8472f'][i % 4]}"></i>`).join('');
+  document.body.append(c); setTimeout(() => c.remove(), 5500);
+}
+
+/* ===== NAVEGACIÓN ===== */
+const ruta = () => decodeURIComponent(location.hash.slice(1)).split('/');
+function ir(a) { if (location.hash.slice(1) === a) { pintar(true); } else location.hash = a; }
+function pintar(nueva) {
+  const [r, x] = ruta();
+  const html = { '': verInicio, nuevo: verNuevo, biblioteca: verBiblioteca, album: () => verAlbum(x), jugar: () => verJuego(x), final: verFinal }[r]?.();
+  if (!html) { location.replace('#'); if (!r) return; pintar(true); return; }
+  const foco = document.activeElement?.id;
+  const main = $('main');
+  main.className = `${r === 'jugar' ? 'enjuego' : ''}`;
+  main.innerHTML = nueva ? `<div class="entra" style="display:contents">${html}</div>` : html;
+  if (nueva) for (const n of main.firstChild.children) n.classList.add('entra');
+  document.querySelectorAll('header nav a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === `#${r === 'album' ? 'biblioteca' : ['biblioteca'].includes(r) ? r : ''}`));
+  if (!nueva && foco) document.getElementById(foco)?.focus({ preventScroll: true });
+  rotular();
+}
+let antes = '';
+addEventListener('hashchange', () => {
+  const [r] = ruta();
+  parar(); ocupado = false; $('.confeti')?.remove();
+  if (r !== 'album') borrador = null;
+  if (!['nuevo', 'album'].includes(r)) seleccion = null;
+  if (seleccion?.para && seleccion.para !== E.actual) seleccion = null;
+  if (r !== antes) Object.assign(busqueda, r === 'nuevo' && antes === 'album' ? {} : { q: '', estado: '', lista: [] });
+  antes = r;
+  pintar(true); scrollTo(0, 0); $('main').focus({ preventScroll: true });
+  if (r === 'final' && torneo()) confeti();
+});
+
+/* ===== ACCIONES ===== */
+let ocupado = false; // mientras se anima un voto
+const cual = () => ruta()[1];
+function siguiente() { parar(); pintar(true); $('main').focus({ preventScroll: true }); if (scrollY > $('main').offsetTop + 60) scrollTo(0, 0); }
+
+/** Al terminar un álbum, su podio queda en la biblioteca para otros torneos. */
+function anotarPodio() {
+  if (cual() === 'royale') return;
+  const e = torneo().entradas[cual()]; const s = estadoDe(e); const a = buscarAlbum(e.album.id);
+  e.album.repescada = s.podio ? s.repescada : null;
+  if (!a) return;
+  if (s.podio) {
+    const quedan = s.podio.filter((id) => a.canciones.some((c) => c.id === id));
+    if (quedan.length) { a.podio = quedan; a.repescada = quedan.length && a.canciones.some((c) => c.id === s.repescada) ? s.repescada : null; }
+  }
+}
+async function votar(id) {
+  const p = enJuego(cual()); const d = p && jugar(p).duelo;
+  if (ocupado || !d || (id !== d.a && id !== d.b)) return;
+  ocupado = true;
+  const donde = location.hash;
+  p.actos.push({ g: id });
+  anotarPodio(); guardar(); parar();
+  const liga = p.modo !== 'bracket' && p.modo !== 'rey' && !d.extra;
+  document.querySelectorAll('.lado').forEach((l) => {
+    const g = l.dataset.id === id;
+    l.style.setProperty('--premio', liga ? "'+1'" : "''"); l.classList.add(g ? 'gana' : 'cae');
+  });
+  document.querySelectorAll('.votar').forEach((b) => { b.disabled = true; });
+  await espera(matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 850);
+  if (location.hash !== donde || !ocupado) return;
+  ocupado = false; siguiente();
+}
+
+const hacer = {
+  anadir: (d, b) => anadirDeApple(Number(d.id), b),
+  oir: (d) => escuchar(d.id),
+  completa: (d, b) => completa(d.id, b),
+  votar: (d) => votar(d.id),
+  deshacer() {
+    const p = enJuego(cual());
+    if (ocupado || !p?.actos.length || (cual() !== 'royale' && torneo().royale)) return;
+    p.actos.pop(); anotarPodio(); guardar(); siguiente();
+  },
+  repesca(d) {
+    const p = enJuego(cual());
+    p.actos.at(-1).rep = !!d.si;
+    anotarPodio(); guardar(); siguiente();
+  },
+  sortear() {
+    const t = torneo();
+    t.royale = nuevaPartida(t.modoRoyale, t, clasificadas(t), 0);
+    guardar(); siguiente();
+  },
+  resortear() { hacer.sortear(); },
+  'sorteo-visto': () => { torneo().royale.vista = true; guardar(); siguiente(); },
+  abrir: (d) => { E.actual = d.id; guardar(); pintar(true); scrollTo(0, 0); },
+  async 'borrar-torneo'(d) {
+    const t = E.torneos.find((x) => x.id === d.id);
+    if (!await confirmar(`¿Borrar ${t.nombre}?`, 'Se pierden sus votos. Los álbumes y sus podios siguen en la biblioteca.', 'Borrar')) return;
+    E.torneos = E.torneos.filter((x) => x !== t); guardar(); pintar();
+  },
+  ampliar() { seleccion = nuevaSeleccion(E.actual); seleccion.rondas = torneo().rondas; ir('nuevo'); },
+  async reiniciar() {
+    const t = torneo();
+    if (!await confirmar('¿Repetir este torneo?', 'Se borran todos sus votos y empieza de cero con los mismos álbumes.', 'Repetir')) return;
+    t.entradas = t.entradas.map((e) => crearEntrada(e.album, e.partida?.modo || e.album.modo, t));
+    t.royale = null; t.oidas = {}; guardar(); ir('');
+  },
+  'otro-tema': () => { leerBorrador(); borrador.canciones.push(temaNuevo()); pintar(); $('.temas li:last-child input').focus(); },
+  'quitar-tema': (d) => { leerBorrador(); borrador.canciones = borrador.canciones.filter((c) => c.id !== d.id); const v = $(`.temas li[data-id="${CSS.escape(d.id)}"]`); v.remove(); },
+  pegar: (d, b) => pegar(b),
+  async 'borrar-album'() {
+    const a = buscarAlbum(borrador.id);
+    if (!await confirmar(`¿Borrar ${a.titulo}?`, 'Desaparece de la biblioteca. Los torneos que ya lo usan no cambian.', 'Borrar')) return;
+    E.albumes = E.albumes.filter((x) => x !== a); borrador = null; guardar(); ir('biblioteca');
+  },
+  exportar, importar: () => $('#archivo').click(),
+};
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-hacer]');
+  if (b && !b.disabled) hacer[b.dataset.hacer](b.dataset, b);
+});
+
+const enviar = {
+  buscar: (f) => { const q = f.elements.q.value.trim(); if (q) buscar(q); },
+  'guardar-album': guardarAlbum,
+  empezar() {
+    const s = seleccion;
+    const elegidos = E.albumes.filter((a) => s.marcados.has(a.id) && a.canciones.length > 1);
+    if (!elegidos.length) return;
+    let t = s.para && torneo();
+    if (!t) {
+      t = { id: uid(), nombre: s.nombre.trim() || `Torneo ${E.torneos.length + 1}`, creado: Date.now(), rondas: s.rondas, cupo: s.cupo, tops: 3, conRepesca: false, modoRoyale: 'bracket', oidas: {}, entradas: [], royale: null };
+      E.torneos.push(t); E.actual = t.id;
+    }
+    t.royale = null;
+    t.entradas.push(...elegidos.map((a) => crearEntrada(a, s.marcados.get(a.id), t)));
+    seleccion = null; guardar(); ir('');
+  },
+};
+document.addEventListener('submit', (ev) => {
+  const que = ev.target.dataset.enviar;
+  if (que) { ev.preventDefault(); enviar[que](ev.target); }
+});
+document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'volumen') { E.volumen = ev.target.value / 100; ponerVolumen(); }
+  if (ev.target.id === 'nombre') seleccion.nombre = ev.target.value;
+});
+document.addEventListener('change', (ev) => {
+  const { id, dataset: d, value, checked, files } = ev.target;
+  if (id === 'archivo') { if (files[0]) importar(files[0]); ev.target.value = ''; return; }
+  if (id === 'volumen') { guardar(); return; }
+  if (d.marcar) {
+    const a = buscarAlbum(d.marcar);
+    if (checked) seleccion.marcados.set(a.id, a.podio ? 'previo' : a.modo); else seleccion.marcados.delete(a.id);
+  } else if (d.formato) seleccion.marcados.set(d.formato, value);
+  else if (d.campo === 'rondas' || d.campo === 'cupo') seleccion[d.campo] = Number(value);
+  else if (d.royale) { torneo()[d.royale] = { tops: Number(value), conRepesca: !!value, modoRoyale: value }[d.royale]; guardar(); } else return;
+  pintar();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ruta()[0] !== 'jugar' || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || $('dialog').open || ev.target.closest('input, select, textarea, .cuadro')) return;
+  const k = ev.key.toLowerCase();
+  const lados = document.querySelectorAll('.lado');
+  const decide = $('.decide');
+  if (k === 'z') hacer.deshacer();
+  else if (decide) {
+    if (k === 'r') hacer.repesca({ si: 1 });
+    else if (k === 'enter' && !ev.target.closest('button, a')) hacer.repesca({});
+    else return;
+  } else if (lados.length !== 2 || ocupado) return;
+  else if (k === 'arrowleft') votar(lados[0].dataset.id);
+  else if (k === 'arrowright') votar(lados[1].dataset.id);
+  else if (k === '1' || k === '2') $('.oir button', lados[k - 1])?.click();
+  else return;
+  ev.preventDefault();
+});
+
+[antes] = ruta();
+pintar(true);
+</script>
+</body>
+</html>
