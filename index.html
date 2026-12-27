@@ -116,7 +116,7 @@ body:has(.mesa, .cuadro) { --margen: max(16px, calc((100vw - 1240px) / 2)); }
 .apartado .volver { display: inline-flex; position: fixed; z-index: 3; bottom: 20px; left: 50%; translate: -50% 0; box-shadow: 0 6px 24px #000a; }
 @media (min-width: 1000px) {
   /* Los títulos se quedan a la izquierda del panel y los puntos a la derecha */
-  .enjuego:not(.apartado) .fondo td:nth-child(2) { padding-right: 650px; }
+  .enjuego:not(.apartado) .fondo td:nth-child(2) { padding-right: calc(min(620px, 50vw - 16px) + 200px); }
 }
 @media (max-width: 999px) {
   .mesa { top: auto; bottom: 8px; translate: -50% 0; width: min(600px, calc(100vw - 16px)); max-height: 72svh; padding: 12px 12px 4px; gap: 10px; }
@@ -171,6 +171,23 @@ td:nth-child(2), th:nth-child(2) { text-align: left; width: 99%; overflow-wrap: 
 td:last-child { font-weight: 700; }
 tr.ahora td { background: var(--granate); }
 tr.top td:first-child { color: var(--lima); font-weight: 700; }
+
+/* Exprés */
+.pide { font-weight: 650; }
+.grupo { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.opcion { display: grid; gap: 8px; align-content: space-between; background: var(--hondo); border-radius: 10px; padding: 10px; transition: background .2s, opacity .3s, transform .3s; }
+.elige { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; min-height: 60px; padding: 0; border: 0; border-radius: 6px; background: none; }
+.elige b { display: block; font: 400 18px/1.15 var(--titulo); overflow-wrap: anywhere; }
+.elige small { color: var(--suave); font-size: 14px; }
+.elige:hover b { color: var(--lima); }
+.marca-orden { display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--linea); border-radius: 50%; font: 400 18px/1 var(--titulo); }
+.elegida { background: var(--granate); box-shadow: inset 0 0 0 2px var(--lima); }
+.elegida .marca-orden { background: var(--lima); border-color: var(--lima); color: var(--hondo); }
+.decidido .opcion:not(.elegida) { opacity: .3; transform: scale(.96); }
+.opcion.sonando .mini { box-shadow: 0 0 0 3px var(--lima); }
+.grupo ~ .mandos { margin-top: -4px; }
+table.expres td:last-child { font-weight: 400; white-space: nowrap; }
+.caida td { opacity: .6; }
 
 /* Descartes antes de empezar */
 .criba { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
@@ -231,6 +248,15 @@ dialog form { display: grid; gap: 18px; }
   .oir { gap: 0 8px; }
   .oir .play { width: 100%; }
   .criba .play { min-width: 96px; }
+  .grupo { gap: 8px; }
+  .opcion { padding: 8px; }
+  .opcion .mini { display: none; }
+  .elige { min-height: 44px; gap: 6px; grid-template-columns: minmax(0, 1fr) auto; }
+  .elige b { font-size: 16px; }
+  .marca-orden { width: 26px; height: 26px; font-size: 15px; }
+  .opcion .play { flex: 1; width: auto; min-width: 0; padding-inline: 6px; font-size: 14px; }
+  .opcion .enlace { font-size: 14px; padding: 0; }
+  .opcion .en { display: none; }
   .mandos label { font-size: 0; gap: 0; }
   .mandos input { width: 84px; }
   .decide { padding: 12px; }
@@ -363,31 +389,69 @@ function* ligaCompleta(c) {
   return yield* podioLiga(c);
 }
 
-/** Top 3 por puntos. Empates: primero el duelo directo y, si no lo hubo, un duelo extra. */
+/** Top 3 por puntos. Empates: primero el duelo directo y, si no lo hubo, un duelo extra.
+    Si se ganan en círculo (A a B, B a C y C a A), el directo no decide y juegan un desempate entre ellas. */
 function* podioLiga(c) {
   const top = [];
   const puntos = [...new Set(c.ids.map((x) => c.datos.get(x).pts))].sort((a, b) => b - a);
+  function* eliminar(lista, directo) {
+    let l = lista;
+    while (l.length > 1) {
+      const sig = [];
+      for (let i = 0; i < l.length; i += 2) {
+        const [a, b] = [l[i], l[i + 1]];
+        if (!a || !b) { sig.push(a || b || null); continue; }
+        let g = directo && c.cara.get(par(a, b));
+        if (!g) { c.previstos += 1; c.fase = 'Desempate'; g = (yield* duelo(c, { a, b, extra: true, circulo: !directo })).g; }
+        sig.push(g);
+      }
+      l = sig;
+    }
+    return l[0];
+  }
   for (const pts of puntos) {
     const grupo = c.ids.filter((x) => c.datos.get(x).pts === pts);
     while (top.length < 3 && grupo.some(Boolean)) {
-      let l = grupo;
-      while (l.length > 1) {
-        const sig = [];
-        for (let i = 0; i < l.length; i += 2) {
-          const [a, b] = [l[i], l[i + 1]];
-          if (!a || !b) { sig.push(a || b || null); continue; }
-          let g = c.cara.get(par(a, b));
-          if (!g) { c.previstos += 1; c.fase = 'Desempate'; g = (yield* duelo(c, { a, b, extra: true })).g; }
-          sig.push(g);
-        }
-        l = sig;
+      let mejor = yield* eliminar(grupo, true);
+      const circulo = [mejor]; // quienes le han ganado, y quienes han ganado a esas
+      for (const x of circulo) grupo.forEach((y) => { if (y && !circulo.includes(y) && c.cara.get(par(x, y)) === y) circulo.push(y); });
+      if (circulo.length > 1) {
+        if (c.justo) mejor = yield* eliminar(mezclar(circulo, c.rnd), false);
+        else c.circulo = true;
       }
-      top.push(l[0]);
-      grupo[grupo.indexOf(l[0])] = null;
+      top.push(mejor);
+      grupo[grupo.indexOf(mejor)] = null;
     }
     if (top.length === 3) break;
   }
   return top;
+}
+
+/** Exprés: grupos de 3 o 4 de los que pasan 2 y, cuando quedan 6 o menos, se elige el Top 3 en orden. */
+const pantallas = (n) => { let t = 1; while (n > 6) { const k = Math.ceil(n / 4); t += k; n = k * 2; } return t; };
+function* expres(c) {
+  c.previstos = pantallas(c.ids.length);
+  function* elegir(grupo, pasan, fase, orden = false) {
+    const paso = { grupo, pasan, fase, orden };
+    paso.g = (yield paso).g;
+    c.ultimo = paso; c.jugados += 1;
+    grupo.forEach((x) => { const d = c.datos.get(x); if (paso.g.includes(x)) d.pts += 1; else d.cae = fase; });
+    return paso.g;
+  }
+  let vivas = c.ids; let ronda = 0;
+  while (vivas.length > 6) {
+    const k = Math.ceil(vivas.length / 4);
+    const repartir = (l) => Array.from({ length: k }, (_, i) => l.filter((_, j) => j % k === i));
+    ronda += 1;
+    if (ronda === 1) {
+      vivas = mejorMezcla(vivas, c.rnd, (l) => (c.varios ? repartir(l).reduce((t, g) => t + g.length - new Set(g.map((x) => c.info.get(x).album)).size, 0) : 0));
+    }
+    const pasan = [];
+    const grupos = repartir(vivas);
+    for (const [i, g] of grupos.entries()) pasan.push(mezclar(yield* elegir(g, 2, `Ronda ${ronda}, grupo ${i + 1} de ${k}`), c.rnd));
+    vivas = mezclar(pasan, c.rnd).flat(); // las dos de un grupo van seguidas: caen en grupos distintos
+  }
+  return yield* elegir(mezclar(vivas, c.rnd), Math.min(3, vivas.length), 'Final', true);
 }
 
 const nombreRonda = (n) => ({ 2: 'Final', 4: 'Semifinales', 8: 'Cuartos de final', 16: 'Octavos de final', 32: 'Dieciseisavos' }[n] || `Ronda de ${n}`);
@@ -522,20 +586,24 @@ function* rey(c) {
 }
 
 const MODOS = {
+  expres: { nombre: 'Exprés', hacer: expres },
   rapida: { nombre: 'Liga rápida', hacer: ligaRapida },
   completa: { nombre: 'Liga completa', hacer: ligaCompleta },
   bracket: { nombre: 'Bracket + repesca', hacer: bracket },
   rey: { nombre: 'Rey de la pista', hacer: rey },
 };
 
-/** partida = { modo, rondas, cupo, semilla, jugadoras: [{ id, album, bombo }], actos: [{ g, rep }], fuera: [id], podar }
-    `fuera` son las descartadas antes de empezar. Sin `podar` (partidas antiguas) se juegan todos los duelos. */
+const valeActo = (d, g) => (d.grupo ? Array.isArray(g) && g.length === d.pasan && new Set(g).size === g.length && g.every((x) => d.grupo.includes(x)) : g === d.a || g === d.b);
+
+/** partida = { modo, rondas, cupo, semilla, jugadoras: [{ id, album, bombo }], actos: [{ g, rep }], fuera: [id], podar, justo }
+    `fuera` son las descartadas antes de empezar. Las partidas antiguas no llevan `podar` (saltar duelos que no deciden)
+    ni `justo` (desempatar los círculos), y se recalculan como se jugaron. En Exprés, `g` es la lista de elegidas. */
 function jugar(partida) {
   const fuera = partida.fuera || [];
   const juegan = partida.jugadoras.filter((j) => !fuera.includes(j.id));
   const c = {
     rnd: azar(partida.semilla), rondas: partida.rondas || 5, cupo: partida.cupo || 0,
-    podar: !!partida.podar, saltados: 0,
+    podar: !!partida.podar, justo: !!partida.justo, circulo: false, saltados: 0,
     ids: juegan.map((j) => j.id), info: new Map(juegan.map((j) => [j.id, j])),
     datos: new Map(juegan.map((j) => [j.id, { id: j.id, g: 0, p: 0, pts: 0, libres: 0, ganadas: [] }])),
     varios: new Set(juegan.map((j) => j.album)).size > 1,
@@ -544,20 +612,21 @@ function jugar(partida) {
   const it = MODOS[partida.modo].hacer(c);
   let paso = it.next();
   for (const acto of partida.actos) {
-    if (paso.done || (acto.g !== paso.value.a && acto.g !== paso.value.b)) throw new Error('Partida no válida');
+    if (paso.done || !valeActo(paso.value, acto.g)) throw new Error('Partida no válida');
     paso = it.next(acto);
   }
   const podio = paso.done ? paso.value : null;
   const puesto = (x) => { const i = podio ? podio.indexOf(x) : -1; return i < 0 ? 9 : i; };
   return {
     duelo: paso.done ? null : paso.value, podio, repescada: c.repescada, ultimo: c.ultimo, cuadro: c.cuadro,
-    jugados: c.jugados, previstos: c.previstos, enRepesca: c.enRepesca, saltados: c.saltados,
+    jugados: c.jugados, previstos: c.previstos, enRepesca: c.enRepesca, saltados: c.saltados, circulo: c.circulo,
     tabla: [...c.datos.values()].sort((a, b) => puesto(a.id) - puesto(b.id) || b.pts - a.pts || a.p - b.p)
       .concat(fuera.map((id) => ({ id, g: 0, p: 0, pts: 0, libres: 0, ganadas: [], fuera: true }))),
   };
 }
 
 function duelosPrevistos(modo, n, rondas) {
+  if (modo === 'expres') return pantallas(n);
   if (modo === 'bracket') return n - 1 + (n >= 4 ? 1 : 0);
   if (modo === 'rey') return n - 1;
   return modo === 'completa' || n <= 6 || rondas >= n - 1 ? n * (n - 1) / 2 : rondas * Math.floor(n / 2);
@@ -604,8 +673,9 @@ function confirmar(titulo, detalle, si) {
 
 /* ===== DATOS GUARDADOS ===== */
 const CLAVE = 'songs-top';
-const vacio = () => ({ version: 1, albumes: [], torneos: [], actual: null, volumen: 0.8, punto: 0.25 });
+const vacio = () => ({ version: 2, albumes: [], torneos: [], actual: null, volumen: 0.8, punto: 0.25 });
 
+const FORMATOS = ['expres', 'rapida', 'completa', 'bracket'];
 const limpiarCancion = (c, id) => ({
   id, titulo: texto(c.titulo ?? c.title) || 'Sin título', clip: enlaceSeguro(c.clip),
   enlace: enlaceSeguro(c.enlace ?? c.audioUrl ?? c.url), apple: enlaceSeguro(c.apple),
@@ -621,16 +691,16 @@ function limpiarAlbum(a, nuevas) {
   return {
     id: nuevas ? uid() : texto(a.id) || uid(), titulo: texto(a.titulo ?? a.title) || 'Sin título', artista: texto(a.artista ?? a.artist),
     portada: enlaceSeguro(a.portada ?? a.cover), anio: texto(a.anio, 4), coleccion: a.coleccion || null,
-    modo: ['rapida', 'completa', 'bracket'].includes(modo) ? modo : 'rapida',
+    modo: FORMATOS.includes(modo) ? modo : 'expres',
     podio: podio.length ? podio : null, repescada: ids.has(a.repescada) ? a.repescada : null, canciones,
   };
 }
 const limpiarPartida = (p, validas) => {
   if (!p) return null;
   const limpia = {
-    modo: p.modo, rondas: Number(p.rondas) || 5, cupo: Number(p.cupo) || 0, semilla: Number(p.semilla) || 1, vista: !!p.vista, podar: !!p.podar,
+    modo: p.modo, rondas: Number(p.rondas) || 5, cupo: Number(p.cupo) || 0, semilla: Number(p.semilla) || 1, vista: !!p.vista, podar: !!p.podar, justo: !!p.justo,
     jugadoras: p.jugadoras.map((j) => ({ id: texto(j.id), album: texto(j.album), bombo: Number(j.bombo) || 1 })),
-    actos: p.actos.map((x) => ({ g: texto(x.g), ...(typeof x.rep === 'boolean' ? { rep: x.rep } : {}) })),
+    actos: p.actos.map((x) => ({ g: Array.isArray(x.g) ? x.g.map((y) => texto(y)) : texto(x.g), ...(typeof x.rep === 'boolean' ? { rep: x.rep } : {}) })),
   };
   limpia.fuera = (Array.isArray(p.fuera) ? p.fuera : []).filter((x) => limpia.jugadoras.some((j) => j.id === x));
   if (limpia.jugadoras.length - limpia.fuera.length < 2 || !limpia.jugadoras.every((j) => validas.has(j.id))) throw new Error('Partida no válida');
@@ -659,6 +729,8 @@ function limpiarTorneo(t) {
 function limpiarEstado(x) {
   const e = vacio();
   e.albumes = (Array.isArray(x.albumes) ? x.albumes : []).map((a) => limpiarAlbum(a)).filter(Boolean);
+  // Hasta la versión 2 todos los discos llevaban la liga rápida de serie: pasan a Exprés
+  if (!(x.version >= 2)) e.albumes.forEach((a) => { if (a.modo === 'rapida') a.modo = 'expres'; });
   e.torneos = (Array.isArray(x.torneos) ? x.torneos : []).map(limpiarTorneo).filter(Boolean);
   e.actual = e.torneos.some((t) => t.id === x.actual) ? x.actual : null;
   if (x.volumen >= 0 && x.volumen <= 1) e.volumen = x.volumen;
@@ -714,7 +786,8 @@ function cancion(id, t = torneo()) {
   for (const { album } of t.entradas) { const c = album.canciones.find((x) => x.id === id); if (c) return { ...c, album }; }
   return null;
 }
-const nuevaPartida = (modo, t, jugadoras, cupo) => ({ modo, rondas: t.rondas, cupo, semilla: Math.floor(Math.random() * 1e9), jugadoras, actos: [], fuera: [], podar: true, vista: false });
+const sinEmpezar = (e) => e.partida && !e.partida.actos.length;
+const nuevaPartida = (modo, t, jugadoras, cupo) => ({ modo, rondas: t.rondas, cupo, semilla: Math.floor(Math.random() * 1e9), jugadoras, actos: [], fuera: [], podar: true, justo: true, vista: false });
 function crearEntrada(album, modo, t) {
   const copia = structuredClone(album);
   if (modo === 'previo') return { album: copia, partida: null, previo: [...album.podio] };
@@ -758,7 +831,7 @@ const fuentes = (c) => {
   };
 };
 function rotular() {
-  document.querySelectorAll('.lado, .criba li').forEach((l) => {
+  document.querySelectorAll('.lado, .criba li, .opcion').forEach((l) => {
     const activa = suena === l.dataset.id;
     l.classList.toggle('sonando', (activa && !audio.paused) || marco === l.dataset.id);
     const b = $('.play', l);
@@ -779,7 +852,7 @@ function apuntarEscucha(id) { const t = torneo(); if (t) { t.oidas[id] = (t.oida
 function noSuena(id) {
   if (suena !== id) return;
   suena = null; rotular();
-  const f = $(`:is(.lado, .criba li)[data-id="${CSS.escape(id)}"] .fallo`);
+  const f = $(`:is(.lado, .criba li, .opcion)[data-id="${CSS.escape(id)}"] .fallo`);
   if (f) f.hidden = false;
 }
 function escuchar(id) {
@@ -899,7 +972,7 @@ async function anadirDeApple(id, boton) {
     if (!d || temas.length < 2) throw new Error('Sin canciones');
     if (E.albumes.some((a) => a.coleccion === id)) return;
     const album = limpiarAlbum({
-      titulo: d.collectionName, artista: d.artistName, portada: grande(d.artworkUrl100), anio: (d.releaseDate || '').slice(0, 4), coleccion: id, modo: 'rapida',
+      titulo: d.collectionName, artista: d.artistName, portada: grande(d.artworkUrl100), anio: (d.releaseDate || '').slice(0, 4), coleccion: id, modo: 'expres',
       canciones: temas.map((c) => ({ titulo: c.trackName, clip: c.previewUrl, apple: c.trackViewUrl })),
     }, true);
     E.albumes.push(album);
@@ -965,14 +1038,16 @@ function verInicio() {
   if (t.entradas.length > 1) partes.push(royale ? (royale.podio ? 1 : royale.jugados / royale.previstos) : 0);
   const fin = definitivo(t);
   const lista = clasificadas(t);
+  const pesados = t.entradas.filter((e) => sinEmpezar(e) && e.partida.modo !== 'expres').length;
   return `<section class="pila"><h1>${esc(t.nombre)}</h1>
       ${barra(partes.reduce((a, b) => a + b, 0) / partes.length, 'Progreso del torneo')}
       <div class="fila">${fin ? '<a class="boton" href="#final">Ver la canción ganadora</a>' : ''}<a class="boton suave" href="#nuevo">Nuevo torneo</a><button class="enlace" data-hacer="ampliar">Añadir álbumes a este</button></div></section>
-    <section class="pila"><h2>Álbumes</h2><ul class="albumes">${t.entradas.map((e, i) => {
+    <section class="pila"><h2>Álbumes</h2>
+      ${pesados ? `<div class="decide"><p>${pesados === 1 ? 'Tienes 1 álbum' : `Tienes ${pesados} álbumes`} sin empezar en un formato largo. En Exprés eliges las que pasan de grupos de 3 o 4 y acabas antes.</p><button class="boton" data-hacer="todo-expres">${pesados === 1 ? 'Pasarlo' : 'Pasarlos'} a Exprés</button></div>` : ''}<ul class="albumes">${t.entradas.map((e, i) => {
       const s = estados[i];
       const c = s.podio && e.album.canciones.find((x) => x.id === s.podio[0]);
       return `<li class="album">${funda(e.album, 'mini')}<div><h3>${esc(e.album.titulo)}</h3>
-        <p>${c ? `Top 1: <span class="mio">${esc(c.titulo)}</span>${e.previo ? ' (podio anterior)' : ''}` : `${MODOS[e.partida.modo].nombre}. ${s.jugados ? `${s.jugados} de ${s.previstos} duelos` : plural(s.previstos, 'duelo', 'duelos')}`}</p>
+        <p>${c ? `Top 1: <span class="mio">${esc(c.titulo)}</span>${e.previo ? ' (podio anterior)' : ''}` : `${MODOS[e.partida.modo].nombre}. ${s.jugados ? `${s.jugados} de ${s.previstos} votaciones` : plural(s.previstos, 'votación', 'votaciones')}`}</p>
         ${c || !s.jugados ? '' : barra(s.jugados / s.previstos, 'Progreso del álbum')}</div>
         <div class="fila">${c || s.jugados ? '' : `<a class="enlace" style="display:inline-flex;align-items:center" href="#descartar/${i}" aria-label="Descartar canciones de ${esc(e.album.titulo)}">Descartar canciones</a>`}<a class="boton chico ${c ? 'suave' : ''}" href="#jugar/${i}" aria-label="${c ? 'Ver podio' : s.jugados ? 'Seguir' : 'Jugar'}: ${esc(e.album.titulo)}">${c ? 'Ver podio' : s.jugados ? 'Seguir' : 'Jugar'}</a></div></li>`;
     }).join('')}</ul></section>
@@ -996,14 +1071,14 @@ function verNuevo() {
       ${libres.length ? `<ul class="albumes">${libres.map((a) => {
         const m = s.marcados.get(a.id);
         return `<li class="album marcable ${m ? 'marcada' : ''}"><label><input type="checkbox" id="m${esc(a.id)}" data-marcar="${esc(a.id)}" ${m ? 'checked' : ''}>${funda(a, 'mini')}<div><h3>${esc(a.titulo)}</h3><p>${esc(a.artista)}${a.artista ? '. ' : ''}${plural(a.canciones.length, 'canción', 'canciones')}</p></div></label>
-        ${m ? `<select id="f${esc(a.id)}" data-formato="${esc(a.id)}" aria-label="Formato de ${esc(a.titulo)}">${opciones([...(a.podio ? [['previo', 'Usar su último podio']] : []), ...['rapida', 'completa', 'bracket'].map((x) => [x, `${MODOS[x].nombre} (${duelosPrevistos(x, a.canciones.length, s.rondas)})`])], m)}</select>` : ''}</li>`;
+        ${m ? `<select id="f${esc(a.id)}" data-formato="${esc(a.id)}" aria-label="Formato de ${esc(a.titulo)}">${opciones([...(a.podio ? [['previo', 'Usar su último podio']] : []), ...FORMATOS.map((x) => [x, `${MODOS[x].nombre} (${duelosPrevistos(x, a.canciones.length, s.rondas)})`])], m)}</select>` : ''}</li>`;
       }).join('')}</ul>` : `<p>${E.albumes.length ? 'No quedan álbumes por añadir. Busca otro aquí debajo.' : 'Tu biblioteca está vacía. Busca un álbum aquí debajo.'}</p>`}
-      ${elegidos.length ? '<p class="nota">El número entre paréntesis son los duelos previstos.</p>' : ''}
+      ${elegidos.length ? '<p class="nota">El número entre paréntesis son las votaciones previstas. Exprés es el más corto: eliges las que pasan de grupos de 3 o 4.</p>' : ''}
       ${t ? '' : `<div class="campos">
         <label>Nombre<input id="nombre" data-campo="nombre" value="${esc(s.nombre)}" placeholder="Torneo ${E.torneos.length + 1}" maxlength="80"></label>
         <label>Rondas de liga rápida<select id="rondas" data-campo="rondas">${opciones([3, 4, 5, 6, 7].map((x) => [x, x]), s.rondas)}</select></label>
         <label>Cupo de repesca por álbum<select id="cupo" data-campo="cupo">${opciones([3, 4, 5].map((x) => [x, `${x} canciones`]), s.cupo)}</select></label></div>`}
-      <div class="fila"><button class="boton" ${elegidos.length ? '' : 'disabled'}>${t ? 'Añadir al torneo' : 'Empezar torneo'}</button><span class="nota" aria-live="polite">${elegidos.length ? `${plural(elegidos.length, 'álbum', 'álbumes')}, ${plural(duelos, 'duelo', 'duelos')}` : 'Marca al menos uno.'}</span></div>
+      <div class="fila"><button class="boton" ${elegidos.length ? '' : 'disabled'}>${t ? 'Añadir al torneo' : 'Empezar torneo'}</button><span class="nota" aria-live="polite">${elegidos.length ? `${plural(elegidos.length, 'álbum', 'álbumes')}, ${plural(duelos, 'votación', 'votaciones')}` : 'Marca al menos uno.'}</span></div>
     </form>${buscador()}`;
 }
 
@@ -1017,7 +1092,7 @@ const verBiblioteca = () => `<section class="pila"><h1>Biblioteca</h1>
 let borrador = null;
 function verAlbum(id) {
   if (borrador?.clave !== id) {
-    const a = id === 'nuevo' ? { titulo: '', artista: '', portada: '', modo: 'rapida', canciones: [] } : buscarAlbum(id);
+    const a = id === 'nuevo' ? { titulo: '', artista: '', portada: '', modo: 'expres', canciones: [] } : buscarAlbum(id);
     if (!a) return null;
     borrador = { ...structuredClone(a), clave: id };
   }
@@ -1025,7 +1100,7 @@ function verAlbum(id) {
   return `<form class="pila" data-enviar="guardar-album"><h1>${id === 'nuevo' ? 'Álbum nuevo' : 'Editar álbum'}</h1>
     <div class="campos"><label>Título<input name="titulo" value="${esc(b.titulo)}" required></label><label>Artista<input name="artista" value="${esc(b.artista)}"></label>
       <label>Enlace de la portada<input name="portada" value="${esc(b.portada)}" placeholder="https://… o portadas/disco.jpg"></label>
-      <label>Formato habitual<select name="modo">${opciones(['rapida', 'completa', 'bracket'].map((x) => [x, MODOS[x].nombre]), b.modo)}</select></label></div>
+      <label>Formato habitual<select name="modo">${opciones(FORMATOS.map((x) => [x, MODOS[x].nombre]), b.modo)}</select></label></div>
     <h2>Canciones</h2>
     <p class="nota">El enlace es opcional: Spotify, YouTube o un archivo de audio (una dirección web o, si lo subes junto a la página, algo como audio/tema.mp3).</p>
     <ol class="temas">${b.canciones.map((c) => `<li data-id="${esc(c.id)}"><input value="${esc(c.titulo)}" aria-label="Título" placeholder="Título"><input value="${esc(c.enlace)}" aria-label="Enlace" placeholder="${c.clip ? 'Con fragmento de Apple' : 'Enlace'}"><button type="button" class="quitar" data-hacer="quitar-tema" data-id="${esc(c.id)}" aria-label="Quitar ${esc(c.titulo)}">×</button></li>`).join('')}</ol>
@@ -1109,6 +1184,14 @@ function lado(id, tecla, voto) {
     ${voto ? `<button class="boton votar" data-hacer="votar" data-id="${esc(id)}" aria-label="Gana ${esc(c.titulo)}">Gana esta</button>` : ''}
   </article>`;
 }
+/** Una canción del modo Exprés: tocarla la elige; escucharla va aparte. */
+function opcion(id, royale) {
+  const c = cancion(id); const f = fuentes(c);
+  return `<li class="opcion" data-id="${esc(id)}"><button class="elige" data-hacer="elegir" data-id="${esc(id)}" aria-pressed="false">${funda(c.album, 'mini')}<span><b>${esc(c.titulo)}</b>${royale ? `<small>${esc(c.album.titulo)}</small>` : ''}</span><i class="marca-orden" aria-hidden="true"></i></button>
+    <div class="oir">${f.clip ? `<button class="boton suave chico play" data-hacer="oir" data-id="${esc(id)}">Escuchar</button>` : ''}
+      ${f.completo ? `<button class="enlace" data-hacer="completa" data-id="${esc(id)}" aria-expanded="false" aria-label="Escuchar en ${f.completo.tipo}"><span class="en">En </span>${f.completo.tipo}</button>` : `<a class="enlace" style="display:inline-flex;align-items:center" href="${esc(f.fuera)}" target="_blank" rel="noopener">Abrir fuera</a>`}
+      <p class="fallo" hidden>Este audio no se puede reproducir aquí.</p></div></li>`;
+}
 function tabla(s) {
   const libres = s.tabla.some((x) => x.libres);
   const ahora = s.duelo ? [s.duelo.a, s.duelo.b] : [];
@@ -1124,15 +1207,24 @@ const cruceHTML = (x, d, i = -1) => {
     : [x.a, x.b].map((id) => `<span class="${x.g ? (x.g === id ? 'gana' : 'cae') : ''}">${tema(id)}</span>`).join('')}</li>`;
 };
 const cuadro = (s) => `<section class="pila"><h2>Cuadro</h2><div class="cuadro" tabindex="0" role="group" aria-label="Cuadro del torneo">${s.cuadro.map((r) => `<div class="ronda"><h3>${esc(r.nombre)}</h3><ul>${r.cruces.map((x) => cruceHTML(x, s.duelo)).join('')}</ul></div>`).join('')}</div></section>`;
-const marcador = (p, s) => (p.modo === 'bracket' ? cuadro(s) : tabla(s));
+/** Tabla del Exprés: hasta dónde ha llegado cada una. */
+function tablaExpres(s) {
+  const ahora = s.duelo?.grupo || [];
+  const estado = (x, i) => (x.fuera ? 'Descartada' : s.podio && i < 3 ? 'Podio' : x.cae ? `Cae en ${x.cae === 'Final' ? 'la final' : `la ${x.cae.split(',')[0].toLowerCase()}`}` : 'Sigue');
+  return `<section class="pila"><h2>Cómo van</h2><table class="expres"><thead><tr><th scope="col"><span aria-label="Puesto">#</span></th><th scope="col">Canción</th><th scope="col">Estado</th></tr></thead>
+    <tbody>${s.tabla.map((x, i) => `<tr data-fila="${esc(x.id)}" class="${ahora.includes(x.id) ? 'ahora' : ''} ${s.podio && i < 3 ? 'top' : ''} ${x.cae && !(s.podio && i < 3) || x.fuera ? 'caida' : ''}"><td>${s.podio && i < 3 ? i + 1 : '–'}</td><td>${esc(cancion(x.id).titulo)}</td><td>${estado(x, i)}</td></tr>`).join('')}</tbody></table></section>`;
+}
+const marcador = (p, s) => ({ bracket: cuadro, expres: tablaExpres }[p.modo] || tabla)(s);
 
 /* La liga o el cuadro se ven de fondo y el duelo va delante, en un panel que se puede apartar */
 let apartado = false;
-const queHay = (p) => (p.modo === 'bracket' ? 'el cuadro' : 'la liga');
+const queHay = (p) => ({ bracket: 'el cuadro', expres: 'la tabla' }[p.modo] || 'la liga');
 const botonVer = (p) => `<button class="enlace" data-hacer="apartar">Ver ${queHay(p)}</button>`;
 const enMesa = (p, s, html) => `<div class="fondo">${marcador(p, s)}</div>
   <section class="mesa" aria-label="Duelo actual">${html}</section>
-  <button class="boton volver" data-hacer="apartar">Volver al duelo</button>`;
+  <button class="boton volver" data-hacer="apartar">Volver a votar</button>`;
+
+const sePuedeDesempatar = (p) => { try { return !!jugar({ ...p, justo: true }).duelo; } catch { return false; } };
 
 function verJuego(cual) {
   const t = torneo();
@@ -1162,16 +1254,27 @@ function verJuego(cual) {
     const vuelve = s.repescada && cancion(s.repescada).titulo;
     return `<section class="pila cima"><h1>${royale ? 'Podio del Battle Royale' : `Podio de ${esc(nombre)}`}</h1>${listaPodio(s.podio, t)}
       ${vuelve ? `<p>Ganadora de la repesca: <b>${esc(vuelve)}</b>.</p>` : ''}
+      ${s.circulo && !royale && !t.royale && sePuedeDesempatar(p) ? '<div class="decide"><p>Aquí hubo un empate en círculo: varias canciones se ganaron unas a otras y el orden del disco decidió el puesto. Puedes desempatarlo con un par de duelos.</p><button class="boton" data-hacer="desempatar">Desempatar</button></div>' : ''}
       <div class="fila">${salida}<a class="boton suave" href="#">Volver al torneo</a>${p && (royale || !t.royale) ? '<button class="enlace" data-hacer="deshacer">Deshacer último voto</button>' : ''}</div></section>
       ${p ? marcador(p, s) : ''}`;
   }
   const d = s.duelo;
+  const primero = !p.actos.length && !royale;
+  const izquierda = primero ? `<a class="enlace" style="display:inline-flex;align-items:center" href="#descartar/${cual}">Descartar canciones</a>` : `<button class="enlace" data-hacer="deshacer" ${p.actos.length ? '' : 'disabled'}>Deshacer</button>`;
+  const volumen = regulable ? `<label>Volumen<input type="range" id="volumen" min="0" max="100" value="${Math.round(E.volumen * 100)}"></label>` : '';
+  if (d.grupo) {
+    return enMesa(p, s, `<div class="cinta"><div><h1>${esc(nombre)}</h1><span>${d.orden ? 'Final' : esc(d.fase)}</span></div>${barra(s.jugados / s.previstos, 'Progreso')}
+      <p class="pide">${d.orden ? `Toca tu Top ${d.pasan} en orden: primero la mejor.` : 'Toca las 2 que pasan.'}</p></div>
+      <ul class="grupo">${d.grupo.map((id) => opcion(id, royale)).join('')}</ul>
+      <div class="marco" hidden></div>
+      <div class="mandos">${izquierda}${volumen}${botonVer(p)}
+        <span class="teclas"><kbd>1</kbd> a <kbd>${d.grupo.length}</kbd> escuchar, <kbd>Mayús</kbd> + número elegir, <kbd>Z</kbd> deshacer</span></div>`);
+  }
   return enMesa(p, s, `<div class="cinta"><div><h1>${esc(nombre)}</h1><span>${esc(d.fase)}. Duelo ${s.jugados + 1} de ${s.previstos}</span></div>${barra(s.jugados / s.previstos, 'Progreso')}
-      ${d.extra ? '<p class="nota">Empate a puntos sin duelo directo: este decide quién va por delante.</p>' : d.fase === 'Plaza de semifinales' ? '<p class="nota">La ganadora de la repesca se juega la plaza contra la clasificada con peor balance.</p>' : ''}</div>
+      ${d.circulo ? '<p class="nota">Empate en círculo: se han ganado unas a otras, y este duelo lo decide.</p>' : d.extra ? '<p class="nota">Empate a puntos sin duelo directo: este decide quién va por delante.</p>' : d.fase === 'Plaza de semifinales' ? '<p class="nota">La ganadora de la repesca se juega la plaza contra la clasificada con peor balance.</p>' : ''}</div>
     <div class="lados">${lado(d.a, '1', true)}${lado(d.b, '2', true)}</div>
     <div class="marco" hidden></div>
-    <div class="mandos">${p.actos.length || royale ? `<button class="enlace" data-hacer="deshacer" ${p.actos.length ? '' : 'disabled'}>Deshacer</button>` : `<a class="enlace" style="display:inline-flex;align-items:center" href="#descartar/${cual}">Descartar canciones</a>`}
-      ${regulable ? `<label>Volumen<input type="range" id="volumen" min="0" max="100" value="${Math.round(E.volumen * 100)}"></label>` : ''}${botonVer(p)}
+    <div class="mandos">${izquierda}${volumen}${botonVer(p)}${primero ? '<button class="enlace" data-hacer="a-expres">Pasar a Exprés</button>' : ''}
       <span class="teclas"><kbd>1</kbd> <kbd>2</kbd> escuchar, <kbd>←</kbd> <kbd>→</kbd> votar, <kbd>Z</kbd> deshacer, <kbd>L</kbd> ocultar</span></div>`);
 }
 
@@ -1182,7 +1285,7 @@ function verCriba(i) {
   const { album } = e; const s = jugar(p);
   const quedan = p.jugadoras.length - p.fuera.length;
   return `<section class="pila"><h1>${esc(album.titulo)}</h1>
-      <p>Descarta las que tengas claro que no van a ganar y te ahorras sus duelos. Tienen que quedar al menos ${Math.min(3, p.jugadoras.length)}.</p></section>
+      <p>Descarta las que tengas claro que no van a ganar y acabas antes. Tienen que quedar al menos ${Math.min(3, p.jugadoras.length)}.</p></section>
     <ul class="criba">${album.canciones.map((c) => {
       const no = p.fuera.includes(c.id);
       return `<li data-id="${esc(c.id)}" class="${no ? 'descartada' : ''}"><span>${esc(c.titulo)}</span>
@@ -1190,7 +1293,7 @@ function verCriba(i) {
         <button class="enlace" id="d${esc(c.id)}" data-hacer="descartar" data-id="${esc(c.id)}" aria-label="${no ? 'Recuperar' : 'Descartar'} ${esc(c.titulo)}" ${!no && quedan <= 3 ? 'disabled' : ''}>${no ? 'Recuperar' : 'Descartar'}</button>
         <p class="fallo" hidden>Este audio no se puede reproducir aquí.</p></li>`;
     }).join('')}</ul>
-    <div class="fila pie"><button class="boton" data-hacer="cribado">Empezar con ${plural(quedan, 'canción', 'canciones')}</button><span class="nota" aria-live="polite">${plural(s.previstos, 'duelo', 'duelos')} como mucho</span></div>`;
+    <div class="fila pie"><button class="boton" data-hacer="cribado">Empezar con ${plural(quedan, 'canción', 'canciones')}</button><span class="nota" aria-live="polite">${p.modo === 'expres' ? plural(s.previstos, 'pantalla', 'pantallas') : `${plural(s.previstos, 'duelo', 'duelos')} como mucho`}</span></div>`;
 }
 
 function verBombos(t) {
@@ -1201,10 +1304,10 @@ function verBombos(t) {
   return `<section class="pila"><h1>Sorteo del Battle Royale</h1>
       <p>Cada bombo se cruza con los demás al azar, sin repetir álbum en la primera ronda siempre que se pueda. Si hay pases directos, son para el bombo 1.</p>
       <div class="campos"><label>Clasifican de cada álbum<select id="tops" data-royale="tops">${opciones([[1, 'Solo el Top 1'], [2, 'Top 1 y 2'], [3, 'Top 1, 2 y 3']], t.tops)}</select></label>
-        <label>Formato<select id="modoRoyale" data-royale="modoRoyale">${opciones([['bracket', 'Eliminación directa'], ['rapida', 'Liga rápida'], ['rey', 'Rey de la pista']], t.modoRoyale)}</select></label>
+        <label>Formato<select id="modoRoyale" data-royale="modoRoyale">${opciones([['bracket', 'Eliminación directa'], ['expres', 'Exprés'], ['rapida', 'Liga rápida'], ['rey', 'Rey de la pista']], t.modoRoyale)}</select></label>
         ${hayRepesca ? `<label>Ganadoras de repesca<select id="conRepesca" data-royale="conRepesca">${opciones([['', 'No entran'], ['1', 'Entran en el último bombo']], t.conRepesca ? '1' : '')}</select></label>` : ''}</div>
       <div class="bombos">${bombos.map((b) => `<div class="bombo"><h2>Bombo ${b}</h2><ul>${l.filter((x) => x.bombo === b).map((x) => { const c = cancion(x.id, t); return `<li>${funda(c.album, 'mini')}<span>${esc(c.titulo)}</span></li>`; }).join('')}</ul></div>`).join('')}</div>
-      <div class="fila"><button class="boton" data-hacer="sortear">Sortear</button><span class="nota">${plural(l.length, 'canción', 'canciones')}, ${plural(duelosPrevistos(t.modoRoyale, l.length, t.rondas), 'duelo', 'duelos')}</span></div></section>`;
+      <div class="fila"><button class="boton" data-hacer="sortear">Sortear</button><span class="nota">${plural(l.length, 'canción', 'canciones')}, ${plural(duelosPrevistos(t.modoRoyale, l.length, t.rondas), 'votación', 'votaciones')}</span></div></section>`;
 }
 
 function verFinal() {
@@ -1219,9 +1322,9 @@ function verFinal() {
   const oida = Object.entries(t.oidas).sort((a, b) => b[1] - a[1])[0];
   const vuelta = podio.find((id) => t.entradas.some((e) => estadoDe(e).repescada === id));
   const cifras = [
-    ['Duelos votados', partidas.reduce((n, s) => n + s.jugados, 0)],
+    ['Votaciones', partidas.reduce((n, s) => n + s.jugados, 0)],
     ['Canciones en juego', t.entradas.reduce((n, e) => n + (e.partida ? e.partida.jugadoras.length - e.partida.fuera.length : e.previo.length), 0)],
-    mio && ['Balance de la ganadora', `${mio.g} V, ${mio.p} D`],
+    mio && mio.g + mio.p > 0 && ['Balance de la ganadora', `${mio.g} V, ${mio.p} D`],
     masId && masId !== podio[0] && mas.g > mio?.g && ['Más victorias', `${cancion(masId).titulo} (${mas.g})`],
     oida && ['La más escuchada', cancion(oida[0]).titulo],
     vuelta && ['Volvió de la repesca', cancion(vuelta).titulo],
@@ -1260,7 +1363,7 @@ function pintar(nueva) {
 let antes = '';
 addEventListener('hashchange', () => {
   const [r] = ruta();
-  parar(); ocupado = false; apartado = false; $('.confeti')?.remove();
+  parar(); ocupado = false; apartado = false; elegidas = []; $('.confeti')?.remove();
   if (r !== 'album') borrador = null;
   if (!['nuevo', 'album'].includes(r)) seleccion = null;
   if (seleccion?.para && seleccion.para !== E.actual) seleccion = null;
@@ -1276,7 +1379,7 @@ const cual = () => ruta()[1];
 function siguiente() {
   const filas = () => new Map([...document.querySelectorAll('[data-fila]')].map((f) => [f.dataset.fila, f]));
   const antes = new Map([...filas()].map(([id, f]) => [id, f.getBoundingClientRect().top + scrollY]));
-  parar(); pintar('duelo'); $('main').focus({ preventScroll: true });
+  parar(); elegidas = []; pintar('duelo'); $('main').focus({ preventScroll: true });
   if (!$('.mesa')) { scrollTo(0, 0); return; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   // Las canciones que cambian de puesto se deslizan hasta el nuevo
@@ -1299,13 +1402,13 @@ function anotarPodio() {
 }
 async function votar(id) {
   const p = enJuego(cual()); const d = p && jugar(p).duelo;
-  if (ocupado || !d || (id !== d.a && id !== d.b)) return;
+  if (ocupado || !d || d.grupo || (id !== d.a && id !== d.b)) return;
   ocupado = true;
   const donde = location.hash;
-  if (!p.actos.length) p.podar = true; // las partidas que ya iban a medias siguen con todos sus duelos
+  if (!p.actos.length) p.podar = p.justo = true; // las partidas que ya iban a medias siguen como empezaron
   p.actos.push({ g: id });
   anotarPodio(); guardar(); parar();
-  const liga = p.modo !== 'bracket' && p.modo !== 'rey' && !d.extra;
+  const liga = ['rapida', 'completa'].includes(p.modo) && !d.extra;
   document.querySelectorAll('.lado').forEach((l) => {
     const g = l.dataset.id === id;
     l.style.setProperty('--premio', liga ? "'+1'" : "''"); l.classList.add(g ? 'gana' : 'cae');
@@ -1316,7 +1419,39 @@ async function votar(id) {
   ocupado = false; siguiente();
 }
 
+let elegidas = []; // canciones tocadas en la pantalla de Exprés
+async function elegir(id) {
+  const p = enJuego(cual()); const d = p && jugar(p).duelo;
+  if (ocupado || !d?.grupo?.includes(id)) return;
+  elegidas = elegidas.filter((x) => d.grupo.includes(x));
+  elegidas = elegidas.includes(id) ? elegidas.filter((x) => x !== id) : [...elegidas, id];
+  // Si van todas al podio, la última se coloca sola
+  if (d.pasan === d.grupo.length && elegidas.length === d.pasan - 1) elegidas.push(d.grupo.find((x) => !elegidas.includes(x)));
+  document.querySelectorAll('.opcion').forEach((l) => {
+    const i = elegidas.indexOf(l.dataset.id);
+    l.classList.toggle('elegida', i >= 0);
+    $('.elige', l).setAttribute('aria-pressed', String(i >= 0));
+    $('.marca-orden', l).textContent = i < 0 ? '' : d.orden ? i + 1 : '✓';
+  });
+  if (elegidas.length < d.pasan) return;
+  ocupado = true;
+  const donde = location.hash;
+  if (!p.actos.length) p.podar = p.justo = true;
+  p.actos.push({ g: elegidas }); elegidas = [];
+  anotarPodio(); guardar(); parar();
+  $('.grupo').classList.add('decidido');
+  await espera(matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 600);
+  if (location.hash !== donde || !ocupado) return;
+  ocupado = false; siguiente();
+}
+/** Cambia a Exprés un álbum sin votos. Respeta lo que se haya descartado. */
+const pasarAExpres = (e) => { if (sinEmpezar(e)) e.partida.modo = 'expres'; };
+
 const hacer = {
+  elegir: (d) => elegir(d.id),
+  'a-expres': () => { pasarAExpres(torneo().entradas[cual()]); guardar(); siguiente(); },
+  'todo-expres': () => { torneo().entradas.forEach(pasarAExpres); guardar(); pintar(); avisar('Listo: los álbumes sin empezar van en Exprés.'); },
+  desempatar: () => { enJuego(cual()).justo = true; anotarPodio(); guardar(); siguiente(); },
   anadir: (d, b) => anadirDeApple(Number(d.id), b),
   oir: (d) => escuchar(d.id),
   completa: (d, b) => completa(d.id, b),
@@ -1419,6 +1554,8 @@ document.addEventListener('change', (ev) => {
 });
 document.addEventListener('keydown', (ev) => {
   if (ruta()[0] !== 'jugar' || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || $('dialog').open || ev.target.closest('input, select, textarea, .cuadro')) return;
+  const opcionN = !apartado && /^Digit[1-6]$/.test(ev.code) && document.querySelectorAll('.opcion')[ev.code.at(-1) - 1];
+  if (opcionN) { if (ev.shiftKey) elegir(opcionN.dataset.id); else $('.oir button', opcionN)?.click(); ev.preventDefault(); return; }
   const k = ev.key.toLowerCase();
   const lados = document.querySelectorAll('.lado');
   const decide = $('.decide');
